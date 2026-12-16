@@ -1,0 +1,22 @@
+<%-
+cores = num_cores.to_i
+if cores == 0
+  slurm_args = ["-N 1", "-c 1"]
+#  slurm_args = ["-N 1", "-c 1","--reservation=dev_ood"]
+
+else
+  slurm_args = ["-N 1", "-c #{cores}"]
+#  slurm_args = ["-N 1", "-c #{cores}","--reservation=dev_ood"]
+end
+-%>
+
+---
+batch_connect:
+  template: "basic"
+  set_host: "host=$(hostname -f)"
+script:
+  native:
+    <%- slurm_args.each do |arg| %>
+    - "<%= arg %>"
+    <%- end %>
+    - "--mem=<%= custom_memory_per_node.to_s %>G"

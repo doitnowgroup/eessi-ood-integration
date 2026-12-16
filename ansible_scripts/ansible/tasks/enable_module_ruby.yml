@@ -1,0 +1,10 @@
+---
+- name: Reset Ruby module
+  ansible.builtin.command:
+    cmd: dnf module reset ruby -y
+  changed_when: false
+
+- name: Enable Ruby 3.3 module
+  ansible.builtin.command:
+    cmd: dnf module enable ruby:3.3 -y
+  changed_when: false

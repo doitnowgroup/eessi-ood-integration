@@ -1,0 +1,40 @@
+Bootstrap: docker
+From: rockylinux/rockylinux:9.6-minimal
+
+
+%environment
+    export DISPLAY=$DISPLAY
+    export container=singularity
+
+%post
+    # Set up environment
+    echo "Setting up environment..."
+    microdnf install -y dnf
+    dnf install -y 'dnf-command(config-manager)'
+
+    # Rocky Linux 9 uses CRB instead of PowerTools
+    dnf config-manager --set-enabled crb
+
+    # Install EPEL repository and TurboVNC
+    dnf install -y epel-release
+
+    dnf install -y https://downloads.sourceforge.net/project/turbovnc/3.0.3/turbovnc-3.0.3.x86_64.rpm
+
+    # Install language packs
+    dnf install -y langpacks-en langpacks-es langpacks-ca glibc-all-langpacks
+
+    # Install Websockify, hostname, and other tools
+    dnf install -y python3-websockify.noarch hostname
+
+    dnf install -y perl
+
+    # Install XFCE desktop
+    dnf groupinstall -y "Xfce" "base-x"
+
+    dnf install -y firefox mousepad thunar-archive-plugin file-roller evince
+
+    # Clean up cache
+    dnf clean all
+
+    # Create necessary directories
+

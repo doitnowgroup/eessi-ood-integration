@@ -1,0 +1,52 @@
+{% include "common/eessi_modules_erb.j2" %}
+---
+cluster: "*"
+
+attributes:
+
+  eessi_module:
+    widget: "select"
+    label: "{{ app.name }} version"
+    help: "Select the version provided by EESSI."
+    options:
+    <% @resolved_modules.each do |label, mod| %>
+      - ["<%= label %>", "<%= mod %>"]
+    <% end %>
+    value: "<%= @resolved_modules.first&.last %>"
+    required: true
+
+  extra_app_args:
+    widget: "text_field"
+    label: "Additional Jupyter arguments"
+    value: ""
+    help: "Optional additional arguments passed to {{ app.name }}."
+    required: false
+
+  num_cores:
+    widget: "number_field"
+    min: 1
+    max: 64
+    step: 1
+    value: 1
+    label: "Number of cores"
+
+  custom_memory_per_node:
+    widget: "number_field"
+    label: "Memory Allocation in GB"
+    min: 1
+    max: 50
+    step: 1
+    value: 8
+
+  working_dir:
+    widget: "path_selector"
+    label: "Working Directory"
+    data-target-file-type: dirs
+
+form:
+  - eessi_module
+  - extra_app_args
+  - bc_num_hours
+  - num_cores
+  - custom_memory_per_node
+  - working_dir

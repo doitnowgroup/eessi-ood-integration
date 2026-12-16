@@ -1,0 +1,16 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+echo "Preparing jgmenu - EESSI session..."
+echo "EESSI module: ${EESSI_MODULE:-unknown}"
+echo "jgmenu executable: ${APP_EXECUTABLE_PATH:-unknown}"
+
+if [[ -z "${APP_EXECUTABLE_PATH:-}" ]]; then
+    echo "ERROR: jgmenu executable was not resolved."
+    exit 1
+fi
+
+if [[ ! -x "${APP_EXECUTABLE_PATH}" ]]; then
+    echo "ERROR: jgmenu executable is not executable:"
+    echo "       ${APP_EXECUTABLE_PATH}"
+    exit 1
+fi

@@ -1,0 +1,24 @@
+---
+v2:
+  metadata:
+    title: "{{ CLUSTER_NAME }}"
+  login:
+    host: "{{ ood_portal.HOST }}"
+  job:
+    adapter: "{{ ood_job.adapter }}"
+    submit_host: "{{ ood_job.submit_host }}"
+    ssh_hosts:
+      - "{{ ood_job.submit_host }}"
+    site_timeout: 7200
+    debug: true
+    strict_host_checking: false
+  batch_connect:
+    basic:
+      script_wrapper: |
+        %s
+    vnc:
+      websockify_cmd: "{{ ood_vnc.websockify.executable | default('/opt/ood-apps/websockify/bin/websockify') }}"
+      script_wrapper: |
+        export PATH="{{ ood_vnc.turbovnc.install_dir | default('/opt/TurboVNC') }}/bin:$PATH"
+        export XDG_DATA_DIRS="/usr/local/share:/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+        %s

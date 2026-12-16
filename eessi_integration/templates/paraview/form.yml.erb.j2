@@ -1,0 +1,29 @@
+{% include "common/eessi_modules_erb.j2" %}
+---
+cluster: "*"
+attributes:
+
+  eessi_module:
+    widget: "select"
+    label: "ParaView version"
+    help: "Select a ParaView version provided by EESSI."
+    options:
+    <% @resolved_modules.each do |label, mod| %>
+      - ["<%= label %>", "<%= mod %>"]
+    <% end %>
+    value: "<%= @resolved_modules.first&.last %>"
+    required: true
+
+  working_dir:
+    widget: "path_selector"
+    label: "Working Directory"
+    help: "Select the directory containing your ParaView datasets."
+    value: ""
+    show_files: false
+    show_hidden: false
+    popup_title: "Select Working Directory"
+
+form:
+  - eessi_module
+  - bc_num_hours
+  - working_dir

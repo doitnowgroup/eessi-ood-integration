@@ -1,0 +1,41 @@
+---
+cluster: "{{CLUSTER_NAME}}"
+attributes:
+  modules: "JupyterNotebook/7.2.0-GCCcore-13.3.0 SciPy-bundle/2024.05-gfbf-2024a"
+  extra_jupyter_args: ""
+  num_cores:
+    widget: "number_field"
+    max: 64
+    min: 1
+    step: 1
+    value: 1
+    label: "Number of cores"
+    help: "Enter a value between 1 and 64"
+  custom_memory_per_node:
+    widget: "number_field"
+    label: "Memory Allocation in GB"
+    value: 8
+    help: |
+      Maximum memory to be use in GBytes on the node.
+    min: 1
+    step: 1
+    max: 50
+    required: false
+    cacheable: false
+  working_dir:
+    widget: "path_selector"
+    label: "Working Directory"
+    data-target-file-type: dirs  # Valid values are: files, dirs, or both
+    readonly: false
+    help: "Select your project directory; defaults to $HOME"
+form:
+  - modules
+  - extra_jupyter_args
+    #  - bc_account
+    #  - bc_queue
+  - bc_num_hours
+    #  - bc_num_slots
+  - num_cores
+#  - bc_email_on_started
+  - custom_memory_per_node
+  - working_dir

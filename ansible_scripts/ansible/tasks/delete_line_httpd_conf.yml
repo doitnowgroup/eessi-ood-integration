@@ -1,0 +1,10 @@
+---
+# this will be run only when not using BrightCM
+- name: Delete line Listen 80 at httpd.conf
+  lineinfile:
+    path: /etc/httpd/conf/httpd.conf
+    line: 'Listen 80'
+    state: absent
+  when: 
+    - not is_cmsh
+    - pkg_mgr == 'dnf'

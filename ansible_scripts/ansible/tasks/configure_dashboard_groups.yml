@@ -1,0 +1,21 @@
+---
+- name: Verify PyYAML is available
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -c
+      - "import yaml"
+  changed_when: false
+
+
+- name: Configure Open OnDemand dashboard application groups
+  ansible.builtin.script:
+    cmd: ansible/files/scripts/configure_dashboard_groups.py
+    executable: /usr/bin/python3
+  register: dashboard_group_result
+  changed_when: "'CHANGED=0' not in dashboard_group_result.stdout"
+
+
+- name: Show dashboard grouping result
+  ansible.builtin.debug:
+    var: dashboard_group_result.stdout_lines

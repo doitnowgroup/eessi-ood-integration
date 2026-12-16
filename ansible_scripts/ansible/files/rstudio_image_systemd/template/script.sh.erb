@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+
+
+# --- 1. ENVIRONMENT CONFIGURATION ---
+setup_env() {
+  imagename="/ondemand/images/ood-rstudio.sif"
+
+
+  # Create a user-specific tmp directory to avoid clashes between users
+  tmp_dir="/tmp/tmp_$USER"
+  mkdir -p $tmp_dir
+  export TMPDIR=$tmp_dir
+
+  export RSTUDIO_DB_CONF_DIR="$TMPDIR/rstudio-db-$(date +%s)"
+  export RSTUDIO_RUN_TMPDIR="$TMPDIR/rstudio-run-$(date +%s)"
+  mkdir -p "$RSTUDIO_DB_CONF_DIR" "$RSTUDIO_RUN_TMPDIR"
+  chmod 700 "$RSTUDIO_DB_CONF_DIR" "$RSTUDIO_RUN_TMPDIR"
+  # SQLite configuration (using paths relative to $TMPDIR)
+  mkdir -p "${RSTUDIO_DB_CONF_DIR}/sqlite"
+  echo -e "provider=sqlite\ndirectory=${RSTUDIO_DB_CONF_DIR}/sqlite" > "${RSTUDIO_DB_CONF_DIR}/db.conf"
+  # Secure cookie key
+  mkdir -p "$TMPDIR/rstudio-server"
+  python3 -c 'from uuid import uuid4; print(uuid4())' > "$TMPDIR/rstudio-server/secure-cookie-key"
+  chmod 0600 "$TMPDIR/rstudio-server/secure-cookie-key"
+}
+setup_env
+
+# --- 2. CONFIGURE RSTUDIO SERVER ---
+# PAM auth helper used by RStudio
+export RSTUDIO_AUTH="${PWD}/bin/auth"
+
+export RSESSION_WRAPPER_FILE="$PWD/rsession.sh"
+cat > "$RSESSION_WRAPPER_FILE" << EOL
+#!/usr/bin/env bash
+# Log all output from this script
+export RSESSION_LOG_FILE="${PWD}/rsession.log"
+exec &>>"$RSESSION_LOG_FILE"
+export LD_LIBRARY_PATH="/usr/local/lib/R/lib:\$LD_LIBRARY_PATH"
+echo "Launching rsession..."
+set -x
+exec /usr/lib/rstudio-server/bin/rsession  "\${@}"
+EOL
+chmod 700 "$RSESSION_WRAPPER_FILE"
+
+set -x
+cd "$HOME"
+# Launch the RStudio Server
+echo "Starting up rserver..."
+
+  singularity exec -c \
+  -B $HOME:$HOME \
+  -B /tmp:/tmp \
+  --env "RSTUDIO_PASSWORD=$RSTUDIO_PASSWORD" \
+  --env USER=$USER \
+  ${imagename} \
+  rserver \
+  --www-port ${port} \
+  --auth-none 0 \
+  --auth-pam-helper-path $RSTUDIO_AUTH \
+  --auth-encrypt-password 0 \
+  --server-user $(whoami) \
+  --server-data-dir "${TMPDIR}" \
+  --database-config-file "$RSTUDIO_DB_CONF_DIR/db.conf" \
+  --rsession-path "${RSESSION_WRAPPER_FILE}" \
+  --server-pid-file "$TMPDIR/rstudio-server.pid" \
+  --secure-cookie-key-file "$TMPDIR/rstudio-server/secure-cookie-key" \
+  --rsession-proxy-max-wait-secs 15 

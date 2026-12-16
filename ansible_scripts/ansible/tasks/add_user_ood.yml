@@ -1,0 +1,4 @@
+---
+- name: Add user ood
+  ansible.builtin.user:
+    name: ood

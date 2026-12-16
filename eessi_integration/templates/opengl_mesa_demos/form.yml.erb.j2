@@ -1,0 +1,53 @@
+{% include "common/eessi_modules_erb.j2" %}
+---
+cluster: "*"
+attributes:
+
+  eessi_module:
+    widget: "select"
+    label: "OpenGL version"
+    help: "Select an OpenGL / Mesa installation provided by EESSI."
+    options:
+    <% @resolved_modules.each do |label, mod| %>
+      - ["<%= label %>", "<%= mod %>"]
+    <% end %>
+    value: "<%= @resolved_modules.first&.last %>"
+    required: true
+
+  mesa_demo:
+    widget: "select"
+    label: "OpenGL / Mesa tool"
+    help: "Select the demonstration or diagnostic utility to launch."
+    options:
+      - ["GLX Gears - graphical OpenGL demo", "glxgears"]
+      - ["GLX Heads - GLX display test", "glxheads"]
+      - ["GLX Info - OpenGL and GLX information", "glxinfo"]
+      - ["EGL Info - EGL information", "eglinfo"]
+    value: "glxgears"
+    required: true
+
+  rendering_mode:
+    widget: "select"
+    label: "Rendering mode"
+    help: "Software rendering is recommended for the OOD VNC environment."
+    options:
+      - ["Software rendering (recommended)", "software"]
+      - ["Automatic", "auto"]
+    value: "software"
+    required: true
+
+  working_dir:
+    widget: "path_selector"
+    label: "Working Directory"
+    help: "Directory where the OpenGL session will start."
+    value: ""
+    show_files: false
+    show_hidden: false
+    popup_title: "Select Working Directory"
+
+form:
+  - eessi_module
+  - mesa_demo
+  - rendering_mode
+  - bc_num_hours
+  - working_dir

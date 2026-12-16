@@ -1,0 +1,133 @@
+---
+# ----------------------------------------------------------------------
+# Generate EESSI application catalogue
+# ----------------------------------------------------------------------
+
+- name: Ensure EESSI catalogue cache directory exists
+  ansible.builtin.file:
+    path: "{{ playbook_dir }}/../eessi_integration/cache"
+    state: directory
+    mode: "0755"
+  delegate_to: localhost
+  run_once: true
+
+
+- name: Refresh normalized EESSI catalogue
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ playbook_dir }}/../eessi_integration/eessi_catalog.py"
+      - "--eessi-version"
+      - "{{ eessi.version }}"
+      - "--output"
+      - "{{ playbook_dir }}/../eessi_integration/cache/eessi_catalog.json"
+  delegate_to: localhost
+  run_once: true
+  changed_when: false
+
+
+# ----------------------------------------------------------------------
+# Generate Open OnDemand applications
+# ----------------------------------------------------------------------
+
+- name: Remove previously generated EESSI applications
+  ansible.builtin.file:
+    path: "{{ playbook_dir }}/../generated_apps"
+    state: absent
+  delegate_to: localhost
+  run_once: true
+
+
+- name: Create generated applications directory
+  ansible.builtin.file:
+    path: "{{ playbook_dir }}/../generated_apps"
+    state: directory
+    mode: "0755"
+  delegate_to: localhost
+  run_once: true
+
+
+- name: Generate EESSI Open OnDemand applications
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ playbook_dir }}/../eessi_integration/generate_apps.py"
+      - "--catalog"
+      - "{{ playbook_dir }}/../eessi_integration/cache/eessi_catalog.json"
+      - "--config"
+      - "{{ playbook_dir }}/../eessi_integration/config/eessi_ood_apps.yml"
+      - "--templates"
+      - "{{ playbook_dir }}/../eessi_integration/templates"
+      - "--output"
+      - "{{ playbook_dir }}/../generated_apps"
+  delegate_to: localhost
+  run_once: true
+  changed_when: false
+
+
+# ----------------------------------------------------------------------
+# Discover generated applications
+# ----------------------------------------------------------------------
+
+- name: Find generated EESSI applications
+  ansible.builtin.find:
+    paths: "{{ playbook_dir }}/../generated_apps"
+    file_type: directory
+    recurse: false
+  delegate_to: localhost
+  run_once: true
+  register: generated_eessi_apps
+
+
+- name: Verify at least one EESSI application was generated
+  ansible.builtin.assert:
+    that:
+      - generated_eessi_apps.files | length > 0
+    fail_msg: >-
+      No EESSI Open OnDemand applications were generated.
+      Check eessi_ood_apps.yml, the EESSI catalogue, and application templates.
+  run_once: true
+
+
+# ----------------------------------------------------------------------
+# Deploy generated applications
+# ----------------------------------------------------------------------
+
+- name: Remove stale deployed EESSI application directories
+  ansible.builtin.file:
+    path: "/var/www/ood/apps/sys/{{ item.path | basename }}"
+    state: absent
+  loop: "{{ generated_eessi_apps.files }}"
+
+- name: Deploy generated EESSI applications
+  ansible.builtin.copy:
+    src: "{{ item.path }}/"
+    dest: "/var/www/ood/apps/sys/{{ item.path | basename }}/"
+    owner: root
+    group: root
+    mode: preserve
+  loop: "{{ generated_eessi_apps.files }}"
+
+# ----------------------------------------------------------------------
+# Site-level runtime overrides
+# ----------------------------------------------------------------------
+
+- name: Deploy site-level EESSI OOD environment defaults
+  ansible.builtin.copy:
+    dest: /etc/default/eessi-ood
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+    content: |
+      # Site-wide overrides for EESSI Open OnDemand applications.
+      # Customize EESSI_ROOT or OOD_PUBLIC_HOST here without editing app scripts.
+      EESSI_ROOT="{{ eessi.root | default('/cvmfs/software.eessi.io') }}"
+      # Bind single-user web apps (MLflow, TensorBoard) to loopback on single-node systemd hosts;
+      # leave commented out on multi-node Slurm clusters where OOD proxies across nodes.
+      {% if ood_job.adapter == 'systemd' %}
+      OOD_APP_BIND_HOST="127.0.0.1"
+      {% else %}
+      # OOD_APP_BIND_HOST="127.0.0.1"
+      {% endif %}
+      # OOD_PUBLIC_HOST="{{ ood_portal.SERVERNAME | default('') }}"

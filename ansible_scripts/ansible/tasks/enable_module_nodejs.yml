@@ -1,0 +1,5 @@
+---
+- name: Enable Node.js 22 module
+  ansible.builtin.command:
+    cmd: dnf module enable nodejs:22 -y
+  changed_when: false

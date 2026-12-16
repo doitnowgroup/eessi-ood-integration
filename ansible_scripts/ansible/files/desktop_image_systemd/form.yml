@@ -1,0 +1,54 @@
+---
+title: "Desktop with systemd adapter"
+cluster: "my_cluster"
+description: |
+  This app will launch a Desktop on one node. You will be
+  able to interact with it through a VNC session.
+
+attributes:
+  desktop:
+    label: "Desktop Environment"
+    widget: select
+    options:
+      - "xfce"
+  bc_vnc_idle: 0
+  bc_vnc_resolution:
+    required: true
+    #  num_cores:
+    #    widget: "number_field"
+    #    label: "Number of cores"
+    #    value: 1
+    #    help: |
+    #      Number of cores on node type (4 GB per core unless requesting whole
+    #      node). Leave blank if requesting full node.
+    #    min: 1
+    #    max: 2
+    #    step: 1
+    #    id: 'num_cores'
+  bc_num_slots:
+    label: "Number of CPUs"
+    value: 1
+    min: 1
+    max: 2
+    step: 1
+  custom_memory_per_node:
+    widget: "number_field"
+    label: "Memory Allocation in GB"
+    value: 1
+    help: |
+      Maximum memory to be use in GBytes on the node.
+    min: 1
+    step: 1
+    max: 2
+    required: false
+    cacheable: false
+
+
+form:
+  - bc_vnc_idle
+  - desktop
+  - bc_num_hours
+  - bc_vnc_resolution
+    #  - num_cores
+  - bc_num_slots
+  - custom_memory_per_node

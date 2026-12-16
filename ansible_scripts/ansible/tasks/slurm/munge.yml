@@ -1,0 +1,87 @@
+---
+- name: Create group - Munge
+  ansible.builtin.group:
+    name: munge
+    gid: "{{ munge_user_gid }}"
+    state: present
+    system: yes
+
+- name: Create user - Munge
+  ansible.builtin.user:
+    name: munge
+    comment: MUNGE Uid N Gid Emporium
+    shell: /usr/sbin/nologin
+    create_home: yes
+    home: /var/lib/munge
+    uid: "{{ munge_user_uid }}"
+    group: munge
+    state: present
+
+- name: Install munge packages
+  ansible.builtin.apt:
+    name:
+      - munge
+      - libmunge2
+    state: present
+    update_cache: yes
+
+- name: Mkdir etc - Munge
+  ansible.builtin.file:
+    path: /etc/munge
+    state: directory
+    owner: munge
+    group: munge
+    mode: "0700"
+
+      # the munge key is manually copied from test cluster 
+      #- name: Copy existing munge key
+      #  ansible.builtin.copy:
+      #    src: munge.key
+      #    dest: /etc/munge/munge.key
+      #    owner: munge
+      #    group: munge
+      #    mode: "0400"
+
+- name: changing file permissions for /var/log/munge
+  ansible.builtin.file:
+    path: /var/log/munge
+    owner: munge
+    group: munge
+    mode: "0700"
+    recurse: yes
+
+- name: changing file permissions for /var/lib/munge
+  ansible.builtin.file:
+    path: /var/lib/munge
+    owner: munge
+    group: munge
+    mode: "0700"
+    recurse: yes
+
+- name: changing file permissions for /etc/munge
+  ansible.builtin.file:
+    path: /etc/munge
+    owner: munge
+    group: munge
+    mode: "0700"
+
+- name: changing file permissions for munge key
+  ansible.builtin.file:
+    path: /etc/munge/munge.key
+    owner: munge
+    group: munge
+    mode: "0400"
+
+- name: changing file permissions for /run/munge
+  ansible.builtin.file:
+    path: /run/munge
+    state: directory
+    owner: munge
+    group: munge
+    mode: "0755"
+
+- name: Handle Munge Service
+  ansible.builtin.systemd:
+    name: munge
+    enabled: yes
+    state: started

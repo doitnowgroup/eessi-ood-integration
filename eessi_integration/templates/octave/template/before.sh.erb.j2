@@ -1,0 +1,65 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+echo
+echo "Preparing GNU Octave - EESSI session..."
+
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# Validate GNU Octave
+# ----------------------------------------------------------------------
+
+if [[ ! -x "${APP_EXECUTABLE_PATH}" ]]; then
+    echo "ERROR: GNU Octave executable is not available:"
+    echo "  ${APP_EXECUTABLE_PATH}"
+    exit 1
+fi
+
+OCTAVE_VERSION="$("${APP_EXECUTABLE_PATH}" \
+    --version 2>/dev/null | head -n 1 || true)"
+
+if [[ -z "${OCTAVE_VERSION}" ]]; then
+    echo "ERROR: Unable to determine GNU Octave version."
+    exit 1
+fi
+
+export OCTAVE_VERSION
+
+
+# ----------------------------------------------------------------------
+# Qt/X11 configuration
+# ----------------------------------------------------------------------
+
+export QT_QPA_PLATFORM="xcb"
+export QT_X11_NO_MITSHM="1"
+
+
+# ----------------------------------------------------------------------
+# Session information
+# ----------------------------------------------------------------------
+
+echo
+echo "Working directory: ${OOD_WD}"
+echo "Octave executable: ${APP_EXECUTABLE_PATH}"
+echo "Octave version:    ${OCTAVE_VERSION}"
+echo "Qt platform:       ${QT_QPA_PLATFORM}"

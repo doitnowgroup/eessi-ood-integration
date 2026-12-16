@@ -1,0 +1,36 @@
+---
+cluster: "{{CLUSTER_NAME}}"
+form:
+        #  - bc_account
+    #  - bc_queue
+  - bc_num_hours
+  - num_cores
+  - custom_memory_per_node
+  - version
+    #  - bc_num_slots
+#  - bc_email_on_started
+attributes: 
+  version:
+    widget: "select"
+    label: "Rstudio Version"
+    options:
+      - ["2024.12.0", "2024.12.0+467-foss-2024a-Java-17-R-4.4.2"]
+  num_cores:
+    widget: "number_field"
+    max: 64
+    min: 1
+    step: 1
+    value: 1
+    label: "Number of cores"
+    help: "Enter a value between 1 and 64"
+  custom_memory_per_node:
+    widget: "number_field"
+    label: "Memory Allocation in GB"
+    value: 8
+    help: |
+      Maximum memory to be use in GBytes on the node.
+    min: 1
+    step: 1
+    max: 50
+    required: false
+    cacheable: false

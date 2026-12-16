@@ -1,0 +1,40 @@
+---
+- name: Install APT prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - apt-transport-https
+    state: present
+    update_cache: true
+
+- name: Download Open OnDemand repository package
+  ansible.builtin.get_url:
+    url: "https://apt.osc.edu/ondemand/{{ ood_version }}/{{ ood_repo_deb }}"
+    dest: "/tmp/{{ ood_repo_deb }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install Open OnDemand repository package
+  ansible.builtin.apt:
+    deb: "/tmp/{{ ood_repo_deb }}"
+    state: present
+  register: ondemand_repository_install
+
+- name: Pin Open OnDemand to {{ ood_version }}.x
+  ansible.builtin.copy:
+    dest: "/etc/apt/preferences.d/open-ondemand-{{ ood_version }}"
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      Package: ondemand*
+      Pin: version {{ ood_version }}.*
+      Pin-Priority: 1001
+
+- name: Install latest Open OnDemand {{ ood_version }}.x
+  ansible.builtin.apt:
+    name: ondemand
+    state: latest
+    update_cache: true
+    install_recommends: true

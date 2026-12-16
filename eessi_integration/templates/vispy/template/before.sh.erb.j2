@@ -1,0 +1,137 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+echo
+echo "Preparing VisPy - EESSI session..."
+
+
+# ----------------------------------------------------------------------
+# Additional graphical runtime
+# ----------------------------------------------------------------------
+
+module load PyQt6/6.9.1-GCCcore-14.3.0
+module load OpenGL/2025.09-GCCcore-14.3.0
+
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# Optional VisPy Python script
+# ----------------------------------------------------------------------
+
+<%- if context.python_script.blank? -%>
+VISPY_SCRIPT=""
+<%- else -%>
+VISPY_SCRIPT=<%= Shellwords.escape(context.python_script.to_s) %>
+<%- end -%>
+
+if [[ -n "${VISPY_SCRIPT}" && ! -f "${VISPY_SCRIPT}" ]]; then
+    echo "ERROR: Selected Python script does not exist:"
+    echo "  ${VISPY_SCRIPT}"
+    exit 1
+fi
+
+export VISPY_SCRIPT
+
+
+# ----------------------------------------------------------------------
+# Rendering mode
+# ----------------------------------------------------------------------
+
+RENDERING_MODE=<%= Shellwords.escape(context.rendering_mode.to_s) %>
+
+case "${RENDERING_MODE}" in
+
+    software)
+        export LIBGL_ALWAYS_SOFTWARE=1
+        ;;
+
+    auto)
+        unset LIBGL_ALWAYS_SOFTWARE || true
+        ;;
+
+    *)
+        echo "ERROR: Invalid rendering mode:"
+        echo "  ${RENDERING_MODE}"
+        exit 1
+        ;;
+
+esac
+
+export RENDERING_MODE
+
+
+# ----------------------------------------------------------------------
+# Qt / X11
+# ----------------------------------------------------------------------
+
+export QT_QPA_PLATFORM="xcb"
+export QT_X11_NO_MITSHM="1"
+
+unset WAYLAND_DISPLAY || true
+
+
+# ----------------------------------------------------------------------
+# Validate Python
+# ----------------------------------------------------------------------
+
+if [[ ! -x "${APP_EXECUTABLE_PATH}" ]]; then
+    echo "ERROR: Python executable is unavailable:"
+    echo "  ${APP_EXECUTABLE_PATH}"
+    exit 1
+fi
+
+
+# ----------------------------------------------------------------------
+# Validate VisPy and PyQt6
+# ----------------------------------------------------------------------
+
+"${APP_EXECUTABLE_PATH}" - <<'PY'
+import vispy
+import PyQt6
+from vispy import app
+
+print("VisPy version:", vispy.__version__)
+print("VisPy path:", vispy.__file__)
+print("PyQt6 path:", PyQt6.__file__)
+
+app.use_app("pyqt6")
+
+print("PyQt6 backend: OK")
+PY
+
+
+VISPY_VERSION="$(
+    "${APP_EXECUTABLE_PATH}" \
+      -c 'import vispy; print(vispy.__version__)'
+)"
+
+export VISPY_VERSION
+
+
+echo
+echo "EESSI module:      ${EESSI_MODULE:-unknown}"
+echo "VisPy version:     ${VISPY_VERSION}"
+echo "Python:            ${APP_EXECUTABLE_PATH}"
+echo "Backend:           PyQt6"
+echo "Rendering mode:    ${RENDERING_MODE}"
+echo "Working directory: ${OOD_WD}"
+echo "User script:       ${VISPY_SCRIPT:-Built-in demo}"

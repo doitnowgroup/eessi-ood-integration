@@ -1,0 +1,9 @@
+- name: Configure OOD sudoers permission
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/ood
+    content: |
+      www-data ALL=(root) NOPASSWD: /opt/ood/nginx_stage/sbin/nginx_stage
+    owner: root
+    group: root
+    mode: '0440'
+    validate: '/usr/sbin/visudo -cf %s'

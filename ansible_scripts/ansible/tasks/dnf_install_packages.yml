@@ -1,0 +1,73 @@
+---
+
+- name: Install basic dnf packages
+  dnf: 
+    name: ['epel-release', 'vim', 'ruby', 'nodejs', 'wget', 'nano'] 
+    state: latest
+
+
+- name: Install basic yum packages
+  yum: 
+    name: ['yum-utils', 'nc']  
+    state: latest
+
+# This should be installed on the nodes that the batch job submitted by the Interactive App is meant to run on, NOT the OnDemand node.
+#- name: Add TurboVNC repo
+#  command: yum-config-manager --add-repo=https://raw.githubusercontent.com/TurboVNC/repo/main/TurboVNC.repo
+ 
+
+      # this is only reuired on compute nodes
+      #- name: Install turbovnc
+      #  yum:
+      #    name: ['turbovnc']            
+      #    state: latest
+
+      # this is only reuired on compute nodes
+      #- name: Python Websockify download
+      #  get_url:
+      #    url: https://yum.osc.edu/ondemand/3.1/compute/el9/x86_64/python3-websockify-0.10.0-1.el9.noarch.rpm
+      #    dest: .
+
+      #- name: Download websockify
+      #  yum: 
+      #    name:  ['python3-websockify-0.10.0-1.el9.noarch.rpm']
+      #    state: present 
+      #    disable_gpg_check: yes
+
+- name: Download OpenOndemand 
+  yum: 
+    name: ['https://yum.osc.edu/ondemand/3.1/ondemand-release-web-3.1-1.el9.noarch.rpm']
+    state: present 
+    disable_gpg_check: yes
+
+- name: print /etc/profile.d/modules.sh
+  command: cat /etc/profile.d/modules.sh
+  register: modules_content_before
+
+- name: show contents of /etc/profile.d/modules.sh
+  debug:
+    msg: "{{ modules_content_before.stdout }}"
+
+
+- name: Install Ondemand and Httpd
+  yum: 
+    name: ['ondemand*', 'httpd'] 
+    state: present
+
+- name: print /etc/profile.d/modules.sh after installation
+  command: cat /etc/profile.d/modules.sh
+  register: modules_content_after
+
+- name: show contents of /etc/profile.d/modules.sh
+  debug:
+    msg: "{{ modules_content_after.stdout }}"
+
+- name: Compare before and after content of /etc/profile.d/modules.sh
+  set_fact:
+    contents_differ: "{{ modules_content_before.stdout != modules_content_after.stdout }}"
+
+- name: Restore content to /etc/profile.d/modules.sh if different
+  copy:
+    content: "{{ modules_content_before.stdout }}"
+    dest: /etc/profile.d/modules.sh
+  when: contents_differ

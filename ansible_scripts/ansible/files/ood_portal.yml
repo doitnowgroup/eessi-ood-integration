@@ -1,0 +1,17 @@
+---
+port: "{{ood_portal.PORT}}"
+listen_addr_port: "{{ood_portal.PORT}}"
+servername: "{{ood_portal.SERVERNAME}}"
+
+host_regex: "[^/]+"
+node_uri: '/node'
+rnode_uri: '/rnode'
+ssl: 
+  - 'SSLCertificateFile "/etc/ssl/certs/ondemand.crt"'
+  - 'SSLCertificateKeyFile "/etc/ssl/private/ondemand.key"'
+auth:
+  - "AuthType Basic"
+  - "AuthName \"private\""
+  - "AuthUserFile \"/etc/httpd/auth/.htpasswd\""
+  - "RequestHeader unset Authorization"
+  - "Require valid-user"

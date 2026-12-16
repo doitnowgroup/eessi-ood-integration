@@ -1,0 +1,25 @@
+---
+- name: Comment out 'Listen 443 https' in ssl.conf
+  ansible.builtin.lineinfile:
+    path: /etc/httpd/conf.d/ssl.conf
+    regexp: '^Listen 443 https'
+    line: '# Listen 443 https'
+    state: present
+    backup: yes
+  when: pkg_mgr == 'dnf'
+
+- name: Check Apache ports.conf
+  ansible.builtin.stat:
+    path: /etc/apache2/ports.conf
+  register: apache2_ports_conf
+  when: pkg_mgr == 'apt'
+
+- name: Comment out Apache Listen 443
+  ansible.builtin.replace:
+    path: /etc/apache2/ports.conf
+    regexp: '^(\s*)Listen\s+443\s*$'
+    replace: '\1# Listen 443'
+    backup: true
+  when:
+    - pkg_mgr == 'apt'
+    - apache2_ports_conf.stat.exists

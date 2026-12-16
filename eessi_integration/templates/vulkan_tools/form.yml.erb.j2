@@ -1,0 +1,41 @@
+{% include "common/eessi_modules_erb.j2" %}
+---
+cluster: "*"
+attributes:
+
+  eessi_module:
+    widget: "select"
+    label: "Vulkan version"
+    help: "Select a Vulkan installation provided by EESSI."
+    options:
+    <% @resolved_modules.each do |label, mod| %>
+      - ["<%= label %>", "<%= mod %>"]
+    <% end %>
+    value: "<%= @resolved_modules.first&.last %>"
+    required: true
+
+  vulkan_tool:
+    widget: "select"
+    label: "Vulkan tool"
+    help: "Select the Vulkan utility to launch."
+    options:
+      - ["VkCube - graphical Vulkan demo", "vkcube"]
+      - ["VkCube++ - C++ Vulkan demo", "vkcubepp"]
+      - ["VulkanInfo - device and driver information", "vulkaninfo"]
+    value: "vkcube"
+    required: true
+
+  working_dir:
+    widget: "path_selector"
+    label: "Working Directory"
+    help: "Directory where the Vulkan session will start."
+    value: ""
+    show_files: false
+    show_hidden: false
+    popup_title: "Select Working Directory"
+
+form:
+  - eessi_module
+  - vulkan_tool
+  - bc_num_hours
+  - working_dir

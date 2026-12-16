@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+<%
+require 'shellwords'
+
+working_dir = Pathname.new(context.working_dir.to_s)
+
+if !working_dir.exist?
+  working_dir = Pathname.new(ENV['HOME'])
+elsif working_dir.file?
+  working_dir = working_dir.parent
+end
+
+working_dir_escaped = Shellwords.escape(working_dir.to_s)
+%>
+
+WORKING_DIR=<%= working_dir_escaped %>
+
+if [[ ! -d "$WORKING_DIR" ]]; then
+    echo "ERROR: Working directory does not exist."
+    exit 1
+fi
+
+cd "$WORKING_DIR"
+
+CODE_SERVER_DATAROOT="$HOME/.local/share/code-server"
+
+mkdir -p "$CODE_SERVER_DATAROOT/extensions"
+
+export PASSWORD="$password"
+
+echo "======================================"
+echo "Starting VS Code - code-server"
+echo "======================================"
+echo "User: $(whoami)"
+echo "Host: $(hostname -f)"
+echo "Port: $port"
+echo "Working directory: $WORKING_DIR"
+echo "Code-server version: $(/usr/bin/code-server --version | head -1)"
+
+exec /usr/bin/code-server \
+    --auth password \
+    --bind-addr "0.0.0.0:${port}" \
+    --disable-telemetry \
+    --disable-update-check \
+    --ignore-last-opened \
+    --user-data-dir="$CODE_SERVER_DATAROOT" \
+    "$WORKING_DIR"

@@ -1,0 +1,166 @@
+
+{% include "common/eessi_runtime.sh.j2" %}
+
+
+# ----------------------------------------------------------------------
+# Jupyter-specific runtime configuration
+# ----------------------------------------------------------------------
+
+echo "Preparing ${APP_NAME} session..."
+
+if [[ -z "${APP_EXECUTABLE_PATH:-}" ]]; then
+    echo "ERROR: APP_EXECUTABLE_PATH was not initialized."
+    exit 1
+fi
+
+
+# ----------------------------------------------------------------------
+# Verify selected application
+# ----------------------------------------------------------------------
+
+APP_VERSION="$("${APP_EXECUTABLE_PATH}" --version 2>/dev/null || true)"
+
+if [[ -n "${APP_VERSION}" ]]; then
+    echo "${APP_NAME} version:"
+    echo "  ${APP_VERSION}"
+fi
+
+
+# ----------------------------------------------------------------------
+# Open OnDemand connection parameters
+# ----------------------------------------------------------------------
+
+port="$(find_port)"
+
+if [[ -z "${port}" ]]; then
+    echo "ERROR: Unable to find an available TCP port."
+    exit 1
+fi
+
+password="$(create_passwd 16)"
+
+if [[ -z "${password}" ]]; then
+    echo "ERROR: Unable to generate a Jupyter password."
+    exit 1
+fi
+
+
+# ----------------------------------------------------------------------
+# Generate Jupyter password hash
+# ----------------------------------------------------------------------
+
+PASSWORD_HASH="$(
+    JUPYTER_OOD_PASSWORD="${password}" python - <<'PY'
+import os
+from jupyter_server.auth import passwd
+
+password = os.environ["JUPYTER_OOD_PASSWORD"]
+print(passwd(password))
+PY
+)"
+
+if [[ -z "${PASSWORD_HASH}" ]]; then
+    echo "ERROR: Failed to generate the Jupyter password hash."
+    exit 1
+fi
+
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD="<%= context.working_dir.to_s %>"
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# Jupyter Server configuration
+# ----------------------------------------------------------------------
+
+CONFIG_FILE="${PWD}/config.py"
+export CONFIG_FILE
+
+(
+    umask 077
+
+    cat > "${CONFIG_FILE}" <<EOL
+import os
+
+# ------------------------------------------------------------------
+# Network
+# ------------------------------------------------------------------
+
+c.ServerApp.ip = "0.0.0.0"
+c.ServerApp.port = ${port}
+c.ServerApp.port_retries = 0
+c.ServerApp.open_browser = False
+
+# ------------------------------------------------------------------
+# Terminal support
+# ------------------------------------------------------------------
+
+# Enable Jupyter Server terminals.
+c.ServerApp.terminals_enabled = True
+
+# Explicitly load the Jupyter terminal server extension.
+c.ServerApp.jpserver_extensions = {
+    "jupyter_server_terminals": True
+}
+
+# ------------------------------------------------------------------
+# Open OnDemand reverse proxy
+# ------------------------------------------------------------------
+
+c.ServerApp.base_url = "/node/${host}/${port}/"
+c.ServerApp.trust_xheaders = True
+
+# ------------------------------------------------------------------
+# Working directory
+# ------------------------------------------------------------------
+
+c.ServerApp.root_dir = os.environ["OOD_WD"]
+
+# ------------------------------------------------------------------
+# Authentication
+# ------------------------------------------------------------------
+
+c.PasswordIdentityProvider.hashed_password = "${PASSWORD_HASH}"
+c.PasswordIdentityProvider.allow_password_change = False
+c.IdentityProvider.token = ""
+
+# ------------------------------------------------------------------
+# OOD proxy compatibility
+# ------------------------------------------------------------------
+
+c.ServerApp.allow_origin = "*"
+c.ServerApp.disable_check_xsrf = True
+EOL
+)
+
+
+# ----------------------------------------------------------------------
+# Jupyter session summary
+# ----------------------------------------------------------------------
+
+echo
+echo "============================================================"
+echo "${APP_NAME} session prepared"
+echo "============================================================"
+echo "Host:              ${host}"
+echo "Port:              ${port}"
+echo "Working directory: ${OOD_WD}"
+echo "Configuration:     ${CONFIG_FILE}"
+echo "EESSI module:      ${EESSI_MODULE}"
+echo "Executable:        ${APP_EXECUTABLE_PATH}"
+echo "============================================================"

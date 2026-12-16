@@ -1,0 +1,14 @@
+---
+- name: Install Slurm
+  hosts: control
+  become: true
+
+  vars_files:
+    - ansible/vars/slurm_variables.yml
+
+  tasks:
+    - name: Import Munge tasks
+      import_tasks: ansible/tasks/slurm/munge.yml
+
+    - name: Import Slurm client installation tasks
+      import_tasks: ansible/tasks/slurm/install_slurm_client.yml

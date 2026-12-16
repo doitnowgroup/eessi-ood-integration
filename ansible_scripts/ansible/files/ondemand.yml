@@ -1,0 +1,49 @@
+---
+#
+# Dashboard applications
+#
+# Use dashboard-specific metadata rather than category/subcategory.
+# This avoids changing the normal OOD navigation structure.
+#
+
+pinned_apps:
+  # Native Open OnDemand applications first
+  - type: sys
+    dashboard_group: "Core Open OnDemand"
+
+  # EESSI applications second
+  - type: sys
+    dashboard_group: "EESSI"
+
+pinned_apps_group_by: "dashboard_group"
+
+# Increase the Apps navigation dropdown slightly.
+pinned_apps_menu_length: 10
+
+
+#
+# Dashboard layout
+#
+dashboard_layout:
+  rows:
+    - columns:
+      - width: 12
+        widgets:
+          - pinned_apps
+          - motd
+
+
+#
+# Navigation bar
+#
+nav_bar:
+  - files
+  - jobs
+  - clusters
+  - interactive apps
+  - my interactive sessions
+
+
+cancel_session_enabled: true
+
+module_file_dir: /ondemand/mod_file_dir

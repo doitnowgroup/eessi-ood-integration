@@ -1,0 +1,88 @@
+
+{% include "common/eessi_runtime.sh.j2" %}
+
+# ----------------------------------------------------------------------
+# RStudio Server runtime configuration
+# ----------------------------------------------------------------------
+
+echo "Preparing ${APP_NAME} session..."
+
+if [[ -z "${APP_EXECUTABLE_PATH:-}" ]]; then
+    echo "ERROR: RStudio Server executable was not initialized."
+    exit 1
+fi
+
+if ! command -v R >/dev/null 2>&1; then
+    echo "ERROR: R executable not found after loading the EESSI module."
+    exit 1
+fi
+
+if ! command -v rsession >/dev/null 2>&1; then
+    echo "ERROR: rsession executable not found."
+    exit 1
+fi
+
+echo "RStudio executable: ${APP_EXECUTABLE_PATH}"
+echo "R executable: $(command -v R)"
+
+
+# ----------------------------------------------------------------------
+# Open OnDemand connection parameters
+# ----------------------------------------------------------------------
+
+port="$(find_port)"
+
+if [[ -z "${port}" ]]; then
+    echo "ERROR: Unable to find an available TCP port."
+    exit 1
+fi
+
+password="$(create_passwd 16)"
+
+if [[ -z "${password}" ]]; then
+    echo "ERROR: Unable to generate an RStudio password."
+    exit 1
+fi
+
+csrf_token="$(openssl rand -hex 24)"
+
+if [[ -z "${csrf_token}" ]]; then
+    echo "ERROR: Unable to generate an RStudio CSRF token."
+    exit 1
+fi
+
+export RSTUDIO_PASSWORD="${password}"
+
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD="<%= context.working_dir.to_s %>"
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist: ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# Session summary
+# ----------------------------------------------------------------------
+
+echo
+echo "============================================================"
+echo "${APP_NAME} session prepared"
+echo "============================================================"
+echo "Host:              ${host}"
+echo "Port:              ${port}"
+echo "Working directory: ${OOD_WD}"
+echo "EESSI module:      ${EESSI_MODULE}"
+echo "Executable:        ${APP_EXECUTABLE_PATH}"
+echo "============================================================"

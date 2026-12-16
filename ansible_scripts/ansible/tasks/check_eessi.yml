@@ -1,0 +1,32 @@
+---
+- name: Check EESSI installation
+  ansible.builtin.stat:
+    path: "{{ eessi.root }}/versions/{{ eessi.version }}/init/lmod/bash"
+  register: eessi_init
+  when: eessi.mode != "disabled"
+
+- name: Set EESSI availability
+  ansible.builtin.set_fact:
+    eessi_available: >-
+      {{
+        eessi.mode != "disabled"
+        and eessi_init.stat.exists | default(false)
+        and eessi_init.stat.readable | default(false)
+      }}
+
+- name: Show EESSI detection result
+  ansible.builtin.debug:
+    msg: >-
+      EESSI {{ eessi.version }}
+      {{ 'is available' if eessi_available else 'is not available' }}
+      on {{ inventory_hostname }}.
+
+- name: Fail when EESSI is explicitly required but unavailable
+  ansible.builtin.fail:
+    msg: >-
+      EESSI {{ eessi.version }} was explicitly enabled, but
+      {{ eessi.root }}/versions/{{ eessi.version }}/init/lmod/bash
+      is not available.
+  when:
+    - eessi.mode == "enabled"
+    - not eessi_available

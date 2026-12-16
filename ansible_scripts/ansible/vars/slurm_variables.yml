@@ -1,0 +1,5 @@
+munge_user_uid: 616
+munge_user_gid: 616
+slurm_release: "25.05.2"
+slurm_paths:
+  etc: /cm/shared/apps/slurm/var/etc/slurm/

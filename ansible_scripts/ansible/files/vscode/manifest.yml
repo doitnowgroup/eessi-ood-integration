@@ -1,0 +1,26 @@
+---
+name: "VS Code"
+icon: "icon.png"
+
+category: "Interactive Apps"
+subcategory: "Servers"
+role: "batch_connect"
+
+description: |
+  Launch VS Code directly in your browser using code-server.
+
+  Features:
+  - Source code editing
+  - Integrated terminal
+  - Git integration
+  - Extensions
+  - Access to EESSI software environments
+
+metadata:
+  dashboard_group: "Core Open OnDemand"
+
+tile:
+  border_color: "#2563eb"
+  sub_caption: "Open OnDemand"
+
+caption: "Open OnDemand"

@@ -1,0 +1,14 @@
+---
+- name: Enable PowerTools Repo
+  command: dnf config-manager --set-enabled crb
+
+
+    ###ALTERNATIVA SENSE PROVAR
+    #- name: "Enable AlmaLinux PowerTools repo"
+    #    community.general.ini_file:
+    #          path:       /etc/yum.repos.d/almalinux-powertools.repo
+    #                section:    powertools
+    #                      option:     enabled
+    #                            value:      1
+    #                                  create:     no
+    #                                      when: ansible_distribution == "AlmaLinux"

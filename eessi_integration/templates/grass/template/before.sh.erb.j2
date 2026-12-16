@@ -1,0 +1,60 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+echo
+echo "Preparing GRASS GIS - EESSI session..."
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# Validate GRASS
+# ----------------------------------------------------------------------
+
+if [[ ! -x "${APP_EXECUTABLE_PATH}" ]]; then
+    echo "ERROR: GRASS executable is not available:"
+    echo "  ${APP_EXECUTABLE_PATH}"
+    exit 1
+fi
+
+GRASS_VERSION="$("${APP_EXECUTABLE_PATH}" --config version 2>/dev/null || true)"
+GRASS_PATH="$("${APP_EXECUTABLE_PATH}" --config path 2>/dev/null || true)"
+
+if [[ -z "${GRASS_VERSION}" ]]; then
+    echo "ERROR: Unable to determine GRASS version."
+    exit 1
+fi
+
+export GRASS_VERSION
+export GRASS_PATH
+
+
+# ----------------------------------------------------------------------
+# GUI configuration
+# ----------------------------------------------------------------------
+
+export GRASS_GUI="wxpython"
+
+echo
+echo "Working directory: ${OOD_WD}"
+echo "GRASS executable:  ${APP_EXECUTABLE_PATH}"
+echo "GRASS version:     ${GRASS_VERSION}"
+echo "GRASS path:        ${GRASS_PATH}"
+echo "GRASS GUI:         ${GRASS_GUI}"

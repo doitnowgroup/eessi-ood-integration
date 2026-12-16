@@ -1,0 +1,322 @@
+---
+# ======================================================================
+# Open OnDemand graphical / VNC runtime
+#
+# Required for OOD Batch Connect applications using:
+#
+#   batch_connect:
+#     template: "vnc"
+#
+# Components:
+#   - TurboVNC
+#   - Websockify (dedicated Python virtual environment)
+#   - Openbox
+#   - nmap-ncat
+#   - X11 authentication utilities
+# ======================================================================
+
+
+# ----------------------------------------------------------------------
+# EPEL
+# ----------------------------------------------------------------------
+
+- name: Install EPEL repository
+  ansible.builtin.dnf:
+    name: epel-release
+    state: present
+
+
+# ----------------------------------------------------------------------
+# Supporting packages
+# ----------------------------------------------------------------------
+
+- name: Install Python tooling required by Websockify
+  ansible.builtin.dnf:
+    name:
+      - python3
+      - python3-pip
+    state: present
+
+
+- name: Install Openbox
+  ansible.builtin.dnf:
+    name: "{{ ood_vnc.openbox.package }}"
+    state: present
+
+
+- name: Install VNC supporting packages
+  ansible.builtin.dnf:
+    name:
+      - "{{ ood_vnc.nmap_ncat.package }}"
+      - "{{ ood_vnc.xauth.package }}"
+    state: present
+
+
+# ----------------------------------------------------------------------
+# X11 runtime directory
+# ----------------------------------------------------------------------
+
+- name: Ensure X11 socket directory has correct permissions
+  ansible.builtin.file:
+    path: /tmp/.X11-unix
+    state: directory
+    owner: root
+    group: root
+    mode: "1777"
+
+
+# ----------------------------------------------------------------------
+# TurboVNC signing key
+# ----------------------------------------------------------------------
+
+- name: Import TurboVNC RPM signing key
+  ansible.builtin.rpm_key:
+    key: "{{ ood_vnc.turbovnc.gpg_key }}"
+    state: present
+
+
+# ----------------------------------------------------------------------
+# TurboVNC RPM
+# ----------------------------------------------------------------------
+
+- name: Download TurboVNC RPM
+  ansible.builtin.get_url:
+    url: "{{ ood_vnc.turbovnc.rpm_url }}"
+    dest: "{{ ood_vnc.turbovnc.rpm_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+
+- name: Query downloaded TurboVNC RPM version
+  ansible.builtin.command:
+    argv:
+      - rpm
+      - -qp
+      - --qf
+      - "%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}"
+      - "{{ ood_vnc.turbovnc.rpm_path }}"
+  register: downloaded_turbovnc_version
+  changed_when: false
+
+
+- name: Verify downloaded TurboVNC RPM version
+  ansible.builtin.assert:
+    that:
+      - downloaded_turbovnc_version.stdout == ood_vnc.turbovnc.package
+    fail_msg: >-
+      Expected {{ ood_vnc.turbovnc.package }},
+      but downloaded {{ downloaded_turbovnc_version.stdout }}.
+
+
+- name: Verify TurboVNC RPM signature
+  ansible.builtin.command:
+    argv:
+      - rpm
+      - --checksig
+      - "{{ ood_vnc.turbovnc.rpm_path }}"
+  register: turbovnc_signature
+  changed_when: false
+
+
+- name: Install TurboVNC
+  ansible.builtin.dnf:
+    name: "{{ ood_vnc.turbovnc.rpm_path }}"
+    state: present
+    disable_gpg_check: false
+
+
+# ----------------------------------------------------------------------
+# Validate TurboVNC
+# ----------------------------------------------------------------------
+
+- name: Check TurboVNC vncserver
+  ansible.builtin.stat:
+    path: "{{ ood_vnc.turbovnc.install_dir }}/bin/vncserver"
+  register: turbovnc_vncserver
+
+
+- name: Fail if TurboVNC vncserver is missing
+  ansible.builtin.fail:
+    msg: >-
+      TurboVNC vncserver not found at
+      {{ ood_vnc.turbovnc.install_dir }}/bin/vncserver
+  when: not turbovnc_vncserver.stat.exists
+
+
+- name: Check TurboVNC Xvnc
+  ansible.builtin.stat:
+    path: "{{ ood_vnc.turbovnc.install_dir }}/bin/Xvnc"
+  register: turbovnc_xvnc
+
+
+- name: Fail if TurboVNC Xvnc is missing
+  ansible.builtin.fail:
+    msg: >-
+      TurboVNC Xvnc not found at
+      {{ ood_vnc.turbovnc.install_dir }}/bin/Xvnc
+  when: not turbovnc_xvnc.stat.exists
+
+
+# ======================================================================
+# Websockify
+#
+# Do not use the Rocky/EPEL python3-websockify 0.11 RPM for OOD.
+#
+# OOD uses a dedicated Python virtual environment:
+#
+#   /opt/ood-apps/websockify
+#
+# ======================================================================
+
+- name: Create OOD application runtime directory
+  ansible.builtin.file:
+    path: /opt/ood-apps
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+
+- name: Create Websockify virtual environment
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -m
+      - venv
+      - "{{ ood_vnc.websockify.env_path }}"
+  args:
+    creates: "{{ ood_vnc.websockify.env_path }}/bin/python"
+
+
+- name: Install pinned Websockify version
+  ansible.builtin.pip:
+    name: "websockify=={{ ood_vnc.websockify.version }}"
+    state: present
+    virtualenv: "{{ ood_vnc.websockify.env_path }}"
+    virtualenv_command: "/usr/bin/python3 -m venv"
+
+
+# ----------------------------------------------------------------------
+# Validate Websockify
+# ----------------------------------------------------------------------
+
+- name: Check Websockify executable
+  ansible.builtin.stat:
+    path: "{{ ood_vnc.websockify.executable }}"
+  register: websockify_executable
+
+
+- name: Fail if Websockify executable is missing
+  ansible.builtin.fail:
+    msg: >-
+      Websockify executable not found at
+      {{ ood_vnc.websockify.executable }}
+  when: not websockify_executable.stat.exists
+
+
+- name: Get Websockify version
+  ansible.builtin.command:
+    argv:
+      - "{{ ood_vnc.websockify.env_path }}/bin/python"
+      - -c
+      - "from importlib.metadata import version; print(version('websockify'))"
+  register: websockify_version
+  changed_when: false
+
+
+- name: Verify Websockify version
+  ansible.builtin.assert:
+    that:
+      - websockify_version.stdout == ood_vnc.websockify.version
+    fail_msg: >-
+      Unexpected Websockify version.
+      Expected {{ ood_vnc.websockify.version }},
+      found {{ websockify_version.stdout }}.
+
+
+# ----------------------------------------------------------------------
+# Verify the Websockify CLI features required by OOD
+# ----------------------------------------------------------------------
+
+- name: Get Websockify help
+  ansible.builtin.command:
+    argv:
+      - "{{ ood_vnc.websockify.executable }}"
+      - --help
+  register: websockify_help
+  changed_when: false
+
+
+- name: Verify Websockify heartbeat support
+  ansible.builtin.assert:
+    that:
+      - "'--heartbeat' in websockify_help.stdout or '--heartbeat' in websockify_help.stderr"
+    fail_msg: >-
+      Websockify {{ websockify_version.stdout }}
+      does not expose the --heartbeat option required by the
+      Open OnDemand VNC runtime.
+
+
+# ----------------------------------------------------------------------
+# Validate Openbox
+# ----------------------------------------------------------------------
+
+- name: Check Openbox executable
+  ansible.builtin.stat:
+    path: "{{ ood_vnc.openbox.executable }}"
+  register: openbox_executable
+
+
+- name: Fail if Openbox executable is missing
+  ansible.builtin.fail:
+    msg: >-
+      Openbox executable not found at
+      {{ ood_vnc.openbox.executable }}
+  when: not openbox_executable.stat.exists
+
+
+- name: Get Openbox version
+  ansible.builtin.command:
+    argv:
+      - "{{ ood_vnc.openbox.executable }}"
+      - --version
+  register: openbox_version
+  changed_when: false
+
+
+# ----------------------------------------------------------------------
+# Query installed RPM components
+#
+# Websockify is intentionally excluded here because the OOD Websockify
+# installation now comes from the dedicated Python environment.
+# ----------------------------------------------------------------------
+
+- name: Query installed VNC runtime RPM packages
+  ansible.builtin.command:
+    argv:
+      - rpm
+      - -q
+      - turbovnc
+      - openbox
+      - nmap-ncat
+      - xorg-x11-xauth
+  register: vnc_rpm_versions
+  changed_when: false
+
+
+# ----------------------------------------------------------------------
+# Show resulting runtime
+# ----------------------------------------------------------------------
+
+- name: Show VNC runtime
+  ansible.builtin.debug:
+    msg:
+      - "Installed RPM packages:"
+      - "{{ vnc_rpm_versions.stdout_lines }}"
+      - "TurboVNC signature: {{ turbovnc_signature.stdout }}"
+      - "TurboVNC vncserver: {{ ood_vnc.turbovnc.install_dir }}/bin/vncserver"
+      - "TurboVNC Xvnc: {{ ood_vnc.turbovnc.install_dir }}/bin/Xvnc"
+      - "Websockify executable: {{ ood_vnc.websockify.executable }}"
+      - "Websockify version: {{ websockify_version.stdout }}"
+      - "Openbox: {{ openbox_version.stdout }}"

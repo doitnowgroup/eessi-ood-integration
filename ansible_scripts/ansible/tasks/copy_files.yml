@@ -1,0 +1,24 @@
+---
+- name: Create clusters.d directory
+  ansible.builtin.file:
+    path: /etc/ood/config/clusters.d
+    state: directory
+    mode: '0755'
+
+- name: Copy multiple files
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+  loop:
+    - src: ansible/files/{{ood_job.adapter}}_cluster.yml
+      dest: /etc/ood/config/clusters.d/{{CLUSTER_NAME}}.yml
+        #    - src: ansible/files/config.yaml
+        #      dest: /etc/ood/dex/
+    - src: ansible/files/nginx_stage.yml
+      dest: /etc/ood/config/
+    - src: ansible/files/ood_portal.yml
+      dest: /etc/ood/config/
+    - src: ansible/files/add_files_permissions/session_store.rb
+      dest: /var/www/ood/apps/sys/dashboard/config/initializers/
+    - src: ansible/files/add_files_permissions/session_store.rb
+      dest: /var/www/ood/apps/sys/myjobs/config/initializers/

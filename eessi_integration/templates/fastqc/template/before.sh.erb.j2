@@ -1,0 +1,64 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+# ----------------------------------------------------------------------
+# X11 runtime required by Java AWT / Swing
+# ----------------------------------------------------------------------
+
+echo
+echo "Loading EESSI X11 runtime..."
+
+if ! module load X11/20231019-GCCcore-13.2.0; then
+    echo "ERROR: Failed to load EESSI X11 runtime."
+    exit 1
+fi
+
+if [[ -z "${EBROOTX11:-}" ]]; then
+    echo "ERROR: EBROOTX11 is not defined after loading the X11 module."
+    exit 1
+fi
+
+echo "X11 root:"
+echo "  ${EBROOTX11}"
+
+echo
+echo "Preparing FastQC - EESSI session..."
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+echo "Working directory: ${OOD_WD}"
+echo "FastQC executable: ${APP_EXECUTABLE_PATH}"
+
+# ----------------------------------------------------------------------
+# Java information
+# ----------------------------------------------------------------------
+
+JAVA_BIN="$(command -v java || true)"
+
+if [[ -z "${JAVA_BIN}" ]]; then
+    echo "ERROR: Java was not found after loading ${EESSI_MODULE}."
+    exit 1
+fi
+
+export JAVA_BIN
+
+echo "Java executable: ${JAVA_BIN}"
+
+java -version 2>&1 | head -3 || true

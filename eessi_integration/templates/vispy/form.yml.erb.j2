@@ -1,0 +1,50 @@
+{% include "common/eessi_modules_erb.j2" %}
+---
+cluster: "*"
+attributes:
+
+  eessi_module:
+    widget: "select"
+    label: "VisPy version"
+    help: "Select a VisPy version provided by EESSI."
+    options:
+    <% @resolved_modules.each do |label, mod| %>
+      - ["<%= label %>", "<%= mod %>"]
+    <% end %>
+    value: "<%= @resolved_modules.first&.last %>"
+    required: true
+
+  python_script:
+    widget: "path_selector"
+    label: "VisPy Python script (optional)"
+    help: "Select a VisPy Python script, or leave empty to launch the built-in demonstration."
+    value: ""
+    show_files: true
+    show_hidden: false
+    popup_title: "Select VisPy Python Script"
+
+  rendering_mode:
+    widget: "select"
+    label: "OpenGL rendering"
+    help: "Software rendering is recommended for the OOD VNC environment."
+    options:
+      - ["Software rendering", "software"]
+      - ["Automatic", "auto"]
+    value: "software"
+    required: true
+
+  working_dir:
+    widget: "path_selector"
+    label: "Working Directory"
+    help: "Directory where the VisPy application will start."
+    value: ""
+    show_files: false
+    show_hidden: false
+    popup_title: "Select Working Directory"
+
+form:
+  - eessi_module
+  - python_script
+  - rendering_mode
+  - bc_num_hours
+  - working_dir

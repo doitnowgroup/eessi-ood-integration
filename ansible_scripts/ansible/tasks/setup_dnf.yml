@@ -1,0 +1,6 @@
+---
+- import_tasks: enable_appstream.yml
+- import_tasks: enable_powertools.yml
+- import_tasks: enable_module_ruby.yml
+- import_tasks: enable_module_nodejs.yml
+- import_tasks: install_yum_utils.yml

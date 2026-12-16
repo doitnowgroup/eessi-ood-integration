@@ -1,0 +1,46 @@
+---
+cluster: "{{CLUSTER_NAME}}"
+attributes:
+  desktop:
+    label: "Desktop Environment"
+    widget: select
+    options:
+            #      - "gnome"
+            #      - "kde"
+      - "mate"
+        #      - "xfce"
+  bc_vnc_idle: 0
+  bc_vnc_resolution:
+    required: true
+  node_type: null
+  num_cores:
+    widget: "number_field"
+    max: 64
+    min: 1
+    step: 1
+    value: 1
+    label: "Number of cores"
+    help: "Enter a value between 1 and 64"
+  custom_memory_per_node:
+    widget: "number_field"
+    label: "Memory Allocation in GB"
+    value: 8
+    help: |
+      Maximum memory to be use in GBytes on the node.
+    min: 1
+    step: 1
+    max: 50
+    required: false
+    cacheable: false
+
+form:
+  - bc_vnc_idle
+  - desktop
+#  - bc_account
+  - bc_num_hours
+  - num_cores
+  - node_type
+#  - bc_queue
+  - bc_vnc_resolution
+#  - bc_email_on_started
+  - custom_memory_per_node

@@ -1,0 +1,31 @@
+---
+cluster: "ood_eessi_test"
+
+form:
+  - bc_num_hours
+  - working_dir
+  - version
+
+attributes:
+  bc_num_hours:
+    widget: "number_field"
+    label: "Session Duration (hours)"
+    value: 2
+    min: 1
+    max: 12
+    step: 1
+    required: true
+
+  working_dir:
+    widget: "path_selector"
+    label: "Working Directory"
+    data-target-file-type: dirs
+    readonly: false
+    help: "Select your project directory. Defaults to HOME."
+
+  version:
+    widget: "select"
+    label: "Code Server Version"
+    options:
+      - ["4.145.2", "4.145.2"]
+    value: "4.145.2"

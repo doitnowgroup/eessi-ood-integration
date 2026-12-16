@@ -1,0 +1,8 @@
+---
+- name: Disable and Stop Firewalld
+  systemd:
+    name: firewalld
+    state: stopped
+    enabled: no
+  become: yes
+  become_user: root

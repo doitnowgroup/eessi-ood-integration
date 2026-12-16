@@ -1,0 +1,7 @@
+---
+name: JupyterLab - EESSI
+category: Interactive Apps
+subcategory: EESSI
+role: batch_connect
+description: |
+  Launch JupyterLab using software provided by EESSI.

@@ -1,0 +1,17 @@
+## This is a kernel example for python 
+## after creating the conda environment, the kernel was created with ipykernel:
+## 
+# conda activate <my_conda_env>
+# (my_conda_env) $ conda install ipykernel
+# (my_conda_env) $ python -m ipykernel install --user --name="`basename \"$CONDA_DEFAULT_ENV\"`"
+##
+## it creates the json file and the logos in the */kernels folder
+
+
+{
+ "argv": [
+  "sh","-c","ml .pREDtesting Anaconda3/2020.11-Python-3.7 && /apps/rocs/pRED/2020.08/cascadelake/software/Anaconda3/2020.11-Python-3.7/bin/python -m ipykernel_launcher -f  {connection_file}"
+ ],
+ "display_name": "Anaconda3/2020.11-Python-3.7",
+ "language": "python"
+}

@@ -1,0 +1,74 @@
+---
+- name: Install OpenOnDemand
+  hosts: control
+  become: true
+  
+  vars_files:
+    - ansible/vars/cluster_variables.yml
+
+  tasks:
+    - import_tasks: ansible/tasks/check_job_scheduler.yml
+      when: ood_job.adapter != "systemd"
+    - import_tasks: ansible/tasks/check_clustermanager.yml    
+#    - import_tasks: ansible/tasks/disable_firewalld.yml
+#    - import_tasks: disable_selinux.yml
+
+    # OOD installation
+    - import_tasks: ansible/tasks/setup_dnf.yml
+      when: pkg_mgr == 'dnf'
+    - import_tasks: ansible/tasks/dnf_install_packages.yml
+      when: pkg_mgr == 'dnf'
+    - import_tasks: ansible/tasks/apt_install_packages.yml
+      when: pkg_mgr == 'apt'
+    - import_tasks: ansible/tasks/ood_sudoers.yml
+      when: pkg_mgr == 'apt'
+    # Required only when ood_job.adapter is systemd
+    - import_tasks: ansible/tasks/configure_pam_systemd.yml
+      when: ood_job.adapter == 'systemd'
+    - import_tasks: ansible/tasks/copy_files.yml
+    - import_tasks: ansible/tasks/modify_etc_hosts.yml
+    - import_tasks: ansible/tasks/delete_line_httpd_conf.yml
+    - import_tasks: ansible/tasks/apply_config_ood_portal.yml
+    - import_tasks: ansible/tasks/add_user_ood.yml
+
+    # Check EESSI
+    - import_tasks: ansible/tasks/check_eessi.yml
+      tags:
+        - eessi
+        - ipython_qtconsole
+
+    # Runtime required by VNC-based interactive applications
+    - import_tasks: ansible/tasks/install_vnc_stack.yml
+      when:
+        - pkg_mgr == 'dnf'
+        - ood_vnc.enabled | bool
+      tags:
+        - vnc
+
+    # Dedicated frontend environment required by IPython QtConsole
+    - import_tasks: ansible/tasks/install_ipython_qtconsole_env.yml
+      when:
+        - eessi_available
+        - ipython_qtconsole_env.enabled | bool
+      tags:
+        - ipython_qtconsole
+
+    # Existing normal interactive apps
+    - import_tasks: ansible/tasks/install_apps.yml
+    - import_tasks: ansible/tasks/disable_ssh_form_cards.yml
+    - import_tasks: ansible/tasks/create_custom_files.yml
+    - import_tasks: ansible/tasks/comment_out_listen_443_in_ssl_conf.yml
+    - import_tasks: ansible/tasks/enable_and_start_apps.yml
+
+    # Refresh /var/cache/eessi-ood/ every 12 hours using EESSI's published API metadata + symlink EESSI's native CVMFS Lmod cache for sites using OOD's auto_modules
+    - import_tasks: ansible/tasks/configure_eessi_catalog_refresh.yml
+
+    # EESSI-specific interactive apps
+    - import_tasks: ansible/tasks/install_eessi_apps.yml
+      when: eessi_available
+
+    # Install code-server
+    - import_tasks: ansible/tasks/install_code_server.yml
+
+    # Organize and style applications on the OOD dashboard
+    - import_tasks: ansible/tasks/configure_dashboard_groups.yml   

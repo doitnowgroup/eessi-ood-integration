@@ -1,0 +1,16 @@
+---
+- name: Create custom folder
+  command: mkdir -p /etc/ood/config/ondemand.d/
+
+- name: create custom folder
+  command: mkdir -p /etc/ood/config/apps/shell/
+
+- name: Copy custom files
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+  loop:
+    - src: ansible/files/ondemand.yml
+      dest: /etc/ood/config/ondemand.d/
+    - src: ansible/files/shell/env 
+      dest: /etc/ood/config/apps/shell/env

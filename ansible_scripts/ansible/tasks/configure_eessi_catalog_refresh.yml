@@ -1,0 +1,59 @@
+---
+- name: Create unprivileged EESSI catalogue cache directory
+  ansible.builtin.file:
+    path: /var/cache/eessi-ood
+    state: directory
+    owner: apache
+    group: apache
+    mode: "0755"
+
+- name: Install eessi_catalog.py helper for scheduled refresh
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../eessi_integration/eessi_catalog.py"
+    dest: /usr/local/bin/eessi-catalog-sync
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Seed initial EESSI catalogues as unprivileged apache user
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - /usr/local/bin/eessi-catalog-sync
+      - --eessi-version
+      - "{{ item }}"
+      - --output
+      - "/var/cache/eessi-ood/eessi_catalog_{{ item }}.json"
+  become: true
+  become_user: apache
+  loop:
+    - "2025.06"
+    - "2023.06"
+  changed_when: false
+
+- name: Schedule 12-hourly unprivileged catalogue refresh (matches EESSI API cadence)
+  ansible.builtin.cron:
+    name: "Refresh EESSI {{ item }} OOD software catalogue"
+    user: apache
+    minute: "15"
+    hour: "*/12"
+    job: >-
+      /usr/bin/python3 /usr/local/bin/eessi-catalog-sync
+      --eessi-version {{ item }}
+      --output /var/cache/eessi-ood/eessi_catalog_{{ item }}.json
+      >/dev/null 2>&1
+  loop:
+    - "2025.06"
+    - "2023.06"
+
+- name: Symlink EESSI pre-built CVMFS Lmod spider cache (Alan's recommendation)
+  ansible.builtin.shell: |
+    set -e
+    EESSI_SW_PATH=$(bash -c 'source {{ eessi.root | default("/cvmfs/software.eessi.io") }}/versions/{{ eessi.version | default("2025.06") }}/init/bash >/dev/null 2>&1 && echo "$EESSI_SOFTWARE_PATH"')
+    if [[ -d "${EESSI_SW_PATH}/.lmod/cache" ]]; then
+      mkdir -p /etc/ood/config/lmod
+      ln -sfn "${EESSI_SW_PATH}/.lmod/cache" "/etc/ood/config/lmod/eessi_{{ eessi.version | default('2025.06') }}"
+    fi
+  args:
+    executable: /bin/bash
+  changed_when: false

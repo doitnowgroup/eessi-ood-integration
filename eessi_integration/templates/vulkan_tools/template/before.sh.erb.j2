@@ -1,0 +1,86 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+echo
+echo "Preparing Vulkan Tools - EESSI session..."
+
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# Selected tool
+# ----------------------------------------------------------------------
+
+VULKAN_TOOL=<%= Shellwords.escape(context.vulkan_tool.to_s) %>
+
+case "${VULKAN_TOOL}" in
+    vkcube|vkcubepp|vulkaninfo)
+        ;;
+    *)
+        echo "ERROR: Unsupported Vulkan tool:"
+        echo "  ${VULKAN_TOOL}"
+        exit 1
+        ;;
+esac
+
+export VULKAN_TOOL
+
+
+# ----------------------------------------------------------------------
+# Resolve executable
+# ----------------------------------------------------------------------
+
+VULKAN_EXECUTABLE="$(command -v "${VULKAN_TOOL}" || true)"
+
+if [[ -z "${VULKAN_EXECUTABLE}" ]]; then
+    echo "ERROR: Vulkan executable is unavailable:"
+    echo "  ${VULKAN_TOOL}"
+    exit 1
+fi
+
+export VULKAN_EXECUTABLE
+
+
+# ----------------------------------------------------------------------
+# X11 environment
+# ----------------------------------------------------------------------
+
+unset WAYLAND_DISPLAY || true
+
+
+# ----------------------------------------------------------------------
+# Vulkan information
+# ----------------------------------------------------------------------
+
+echo
+echo "EESSI module:       ${EESSI_MODULE:-unknown}"
+echo "Vulkan tool:        ${VULKAN_TOOL}"
+echo "Executable:         ${VULKAN_EXECUTABLE}"
+echo "Working directory:  ${OOD_WD}"
+
+echo
+echo "Available Vulkan ICDs:"
+
+find "${EBROOTVULKAN:-/nonexistent}" \
+  /usr/share/vulkan/icd.d \
+  -type f \
+  -name '*.json' \
+  -print 2>/dev/null || true

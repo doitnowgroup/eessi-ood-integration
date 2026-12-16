@@ -1,0 +1,53 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+echo
+echo "Preparing LavaVu - EESSI session..."
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# Optional input file
+# ----------------------------------------------------------------------
+
+<%- if context.respond_to?(:input_file) && !context.input_file.blank? -%>
+LAVAVU_INPUT=<%= Shellwords.escape(context.input_file.to_s) %>
+<%- else -%>
+LAVAVU_INPUT=""
+<%- end -%>
+
+if [[ -n "${LAVAVU_INPUT}" && ! -f "${LAVAVU_INPUT}" ]]; then
+    echo "ERROR: LavaVu input file does not exist:"
+    echo "  ${LAVAVU_INPUT}"
+    exit 1
+fi
+
+export LAVAVU_INPUT
+
+echo "Working directory: ${OOD_WD}"
+
+if [[ -n "${LAVAVU_INPUT}" ]]; then
+    echo "Input file: ${LAVAVU_INPUT}"
+else
+    echo "Input file: none"
+fi
+
+echo "Python executable: ${APP_EXECUTABLE_PATH}"

@@ -1,0 +1,59 @@
+---
+# ======================================================================
+# IPython QtConsole dedicated frontend environment (non-root)
+#
+# EESSI provides:
+#   - Python, IPython, ipykernel, jupyter_client, jupyter_core, PyQt5
+# This environment adds only:
+#   - qtconsole, qtpy
+# ======================================================================
+
+- name: Create OOD application runtime directory
+  ansible.builtin.file:
+    path: /opt/ood-apps
+    state: directory
+    owner: apache
+    group: apache
+    mode: "0755"
+
+- name: Ensure IPython QtConsole environment directory is owned by apache
+  ansible.builtin.file:
+    path: "{{ ipython_qtconsole_env.path }}"
+    state: directory
+    owner: apache
+    group: apache
+    recurse: true
+
+- name: Install IPython QtConsole environment setup script
+  ansible.builtin.template:
+    src: ansible/files/scripts/setup_ipython_qtconsole_env.sh.j2
+    dest: /usr/local/sbin/setup-ipython-qtconsole-env
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure IPython QtConsole environment as unprivileged apache user
+  ansible.builtin.command:
+    argv:
+      - /usr/local/sbin/setup-ipython-qtconsole-env
+  become: true
+  become_user: apache
+  register: ipython_qtconsole_setup
+  changed_when: "'CHANGED=1' in ipython_qtconsole_setup.stdout"
+
+- name: Show IPython QtConsole environment result
+  ansible.builtin.debug:
+    var: ipython_qtconsole_setup.stdout_lines
+
+- name: Check QtConsole executable
+  ansible.builtin.stat:
+    path: "{{ ipython_qtconsole_env.path }}/bin/jupyter-qtconsole"
+  register: ipython_qtconsole_executable
+
+- name: Fail if QtConsole executable is missing
+  ansible.builtin.fail:
+    msg: >-
+      IPython QtConsole environment was configured but
+      {{ ipython_qtconsole_env.path }}/bin/jupyter-qtconsole
+      does not exist.
+  when: not ipython_qtconsole_executable.stat.exists

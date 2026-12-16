@@ -1,0 +1,53 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+# ------------------------------------------------------------
+# Validate Bokeh
+# ------------------------------------------------------------
+
+echo "Preparing Bokeh - EESSI session..."
+
+if [[ -z "${APP_EXECUTABLE_PATH:-}" ]]; then
+    echo "ERROR: Bokeh executable was not initialized."
+    exit 1
+fi
+
+echo "EESSI module: ${EESSI_MODULE}"
+echo "Bokeh executable: ${APP_EXECUTABLE_PATH}"
+
+# ------------------------------------------------------------
+# Working directory
+# ------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME/bokeh-demo"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist: ${OOD_WD}"
+    exit 1
+fi
+
+if [[ ! -f "${OOD_WD}/main.py" ]]; then
+    echo "ERROR: No main.py found in ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+# ------------------------------------------------------------
+# Allocate a port
+# ------------------------------------------------------------
+
+host="${host:-$(hostname -f)}"
+
+port=$(find_port "${host}")
+
+export host port
+
+echo "Host: ${host}"
+echo "Port: ${port}"
+echo "Working directory: ${OOD_WD}"

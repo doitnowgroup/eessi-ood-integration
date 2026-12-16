@@ -1,0 +1,187 @@
+# This script (`before.sh.erb`) is sourced into the main batch script
+# before `script.sh.erb` is started.
+#
+# Responsibilities:
+#   1. Verify that EESSI is available on the execution node.
+#   2. Initialize EESSI and load the required JupyterLab module.
+#   3. Select a free port and generate the Jupyter password.
+#   4. Create the Jupyter Server configuration used by script.sh.erb.
+#
+# Required connection variables produced here:
+#   - $host     : already defined by Open OnDemand
+#   - $port
+#   - $password
+#   - $CONFIG_FILE
+#   - $OOD_WD
+
+
+# ----------------------------------------------------------------------
+# EESSI configuration
+# ----------------------------------------------------------------------
+
+# Defaults for the current proof of concept.
+#
+# These can later be supplied dynamically from the OOD form / EESSI API
+# instead of being hard-coded here.
+EESSI_VERSION="${EESSI_VERSION:-2025.06}"
+EESSI_ROOT="${EESSI_ROOT:-/cvmfs/software.eessi.io}"
+EESSI_MODULE="${EESSI_MODULE:-JupyterLab/4.4.9-GCCcore-14.3.0}"
+
+EESSI_INIT="${EESSI_ROOT}/versions/${EESSI_VERSION}/init/lmod/bash"
+
+export EESSI_VERSION
+export EESSI_ROOT
+export EESSI_MODULE
+
+
+# ----------------------------------------------------------------------
+# Validate EESSI on the execution node
+# ----------------------------------------------------------------------
+
+echo "============================================================"
+echo "EESSI runtime check"
+echo "============================================================"
+echo "Host:          $(hostname)"
+echo "EESSI version: ${EESSI_VERSION}"
+echo "EESSI module:  ${EESSI_MODULE}"
+echo
+
+if [[ ! -r "${EESSI_INIT}" ]]; then
+    echo "ERROR: EESSI ${EESSI_VERSION} is not available on $(hostname)."
+    echo
+    echo "Expected initialization file:"
+    echo "  ${EESSI_INIT}"
+    echo
+    echo "This interactive application requires EESSI on the execution node."
+    exit 1
+fi
+
+
+# ----------------------------------------------------------------------
+# Initialize EESSI
+# ----------------------------------------------------------------------
+
+echo "Initializing EESSI ${EESSI_VERSION}..."
+
+# shellcheck disable=SC1090
+if ! source "${EESSI_INIT}"; then
+    echo "ERROR: Failed to initialize EESSI ${EESSI_VERSION}."
+    exit 1
+fi
+
+if ! type module >/dev/null 2>&1; then
+    echo "ERROR: The Lmod 'module' command is not available after EESSI initialization."
+    exit 1
+fi
+
+# Export the module function because script.sh.erb is launched separately.
+[[ $(type -t module) == "function" ]] && export -f module
+
+
+# ----------------------------------------------------------------------
+# Load JupyterLab from EESSI
+# ----------------------------------------------------------------------
+
+echo "Loading EESSI module ${EESSI_MODULE}..."
+
+if ! module load "${EESSI_MODULE}"; then
+    echo "ERROR: Unable to load EESSI module:"
+    echo "  ${EESSI_MODULE}"
+    exit 1
+fi
+
+if ! command -v jupyter-lab >/dev/null 2>&1; then
+    echo "ERROR: jupyter-lab was not found after loading ${EESSI_MODULE}."
+    exit 1
+fi
+
+echo
+echo "EESSI initialized successfully."
+echo "JupyterLab executable: $(command -v jupyter-lab)"
+echo "JupyterLab version:    $(jupyter-lab --version)"
+echo
+
+module list 2>&1
+
+
+# ----------------------------------------------------------------------
+# Open OnDemand connection parameters
+# ----------------------------------------------------------------------
+
+# Find an available TCP port.
+port=$(find_port)
+
+# Generate the password that OOD will use to connect the user to Jupyter.
+password="$(create_passwd 16)"
+
+# Generate a password hash using Jupyter Server itself.
+PASSWORD_HASH="$(
+    JUPYTER_OOD_PASSWORD="${password}" python - <<'PY'
+import os
+from jupyter_server.auth import passwd
+
+print(passwd(os.environ["JUPYTER_OOD_PASSWORD"]))
+PY
+)"
+
+if [[ -z "${PASSWORD_HASH}" ]]; then
+    echo "ERROR: Failed to generate the Jupyter password hash."
+    exit 1
+fi
+
+
+# ----------------------------------------------------------------------
+# Jupyter configuration
+# ----------------------------------------------------------------------
+
+export CONFIG_FILE="${PWD}/config.py"
+
+# Set user-defined working directory.
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD="<%= context.working_dir.to_s %>"
+<%- end -%>
+
+export OOD_WD
+
+
+# Generate Jupyter Server configuration with restrictive permissions.
+(
+    umask 077
+
+    cat > "${CONFIG_FILE}" <<EOL
+import os
+
+# Network configuration
+c.ServerApp.ip = "0.0.0.0"
+c.ServerApp.port = ${port}
+c.ServerApp.port_retries = 0
+c.ServerApp.open_browser = False
+
+# Open OnDemand reverse-proxy path
+c.ServerApp.base_url = "/node/${host}/${port}/"
+c.ServerApp.trust_xheaders = True
+
+# User working directory
+c.ServerApp.root_dir = os.environ["OOD_WD"]
+
+# Authentication
+c.PasswordIdentityProvider.hashed_password = "${PASSWORD_HASH}"
+c.PasswordIdentityProvider.allow_password_change = False
+c.IdentityProvider.token = ""
+
+# Required by the existing OOD reverse-proxy setup.
+c.ServerApp.allow_origin = "*"
+c.ServerApp.disable_check_xsrf = True
+EOL
+)
+
+echo
+echo "Jupyter configuration created:"
+echo "  ${CONFIG_FILE}"
+echo "Working directory:"
+echo "  ${OOD_WD}"
+echo "Listening on:"
+echo "  ${host}:${port}"
+echo "============================================================"

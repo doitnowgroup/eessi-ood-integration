@@ -1,0 +1,109 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+echo
+echo "Preparing Valgrind - EESSI session..."
+
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# Selected Valgrind tool
+# ----------------------------------------------------------------------
+
+VALGRIND_TOOL=<%= Shellwords.escape(context.valgrind_tool.to_s) %>
+
+case "${VALGRIND_TOOL}" in
+    memcheck|massif|callgrind|cachegrind|helgrind|drd)
+        ;;
+    *)
+        echo "ERROR: Unsupported Valgrind tool:"
+        echo "  ${VALGRIND_TOOL}"
+        exit 1
+        ;;
+esac
+
+export VALGRIND_TOOL
+
+
+# ----------------------------------------------------------------------
+# Validate Valgrind
+# ----------------------------------------------------------------------
+
+if [[ ! -x "${APP_EXECUTABLE_PATH}" ]]; then
+    echo "ERROR: EESSI Valgrind executable is not available:"
+    echo "  ${APP_EXECUTABLE_PATH}"
+    exit 1
+fi
+
+VALGRIND_VERSION="$(
+    "${APP_EXECUTABLE_PATH}" --version 2>/dev/null || true
+)"
+
+if [[ -z "${VALGRIND_VERSION}" ]]; then
+    echo "ERROR: Unable to determine Valgrind version."
+    exit 1
+fi
+
+export VALGRIND_VERSION
+
+
+# ----------------------------------------------------------------------
+# Terminal frontend
+# ----------------------------------------------------------------------
+
+XTERM_EXECUTABLE="$(command -v xterm || true)"
+
+if [[ -z "${XTERM_EXECUTABLE}" || ! -x "${XTERM_EXECUTABLE}" ]]; then
+    echo "ERROR: xterm is not available."
+    echo
+    echo "Valgrind requires a terminal frontend for this OOD application."
+    exit 1
+fi
+
+export XTERM_EXECUTABLE
+
+
+# ----------------------------------------------------------------------
+# Validate selected tool
+# ----------------------------------------------------------------------
+
+if ! "${APP_EXECUTABLE_PATH}" \
+    --tool="${VALGRIND_TOOL}" \
+    --help >/dev/null 2>&1
+then
+    echo "ERROR: Selected Valgrind tool is unavailable:"
+    echo "  ${VALGRIND_TOOL}"
+    exit 1
+fi
+
+
+# ----------------------------------------------------------------------
+# Session information
+# ----------------------------------------------------------------------
+
+echo
+echo "Valgrind module:    ${EESSI_MODULE:-unknown}"
+echo "Valgrind executable:${APP_EXECUTABLE_PATH}"
+echo "Valgrind version:   ${VALGRIND_VERSION}"
+echo "Default tool:       ${VALGRIND_TOOL}"
+echo "Terminal:           ${XTERM_EXECUTABLE}"
+echo "Working directory:  ${OOD_WD}"

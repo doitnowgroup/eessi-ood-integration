@@ -1,0 +1,111 @@
+
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+# ----------------------------------------------------------------------
+# TensorBoard runtime configuration
+# ----------------------------------------------------------------------
+
+echo "Preparing ${APP_NAME} session..."
+
+if [[ -z "${APP_EXECUTABLE_PATH:-}" ]]; then
+    echo "ERROR: TensorBoard executable was not initialized."
+    exit 1
+fi
+
+
+# ----------------------------------------------------------------------
+# Verify TensorBoard
+# ----------------------------------------------------------------------
+
+APP_VERSION="$("${APP_EXECUTABLE_PATH}" --version)"
+
+echo "TensorBoard version:"
+echo "  ${APP_VERSION}"
+
+echo "TensorBoard executable:"
+echo "  ${APP_EXECUTABLE_PATH}"
+
+
+# ----------------------------------------------------------------------
+# Open OnDemand connection parameters
+# ----------------------------------------------------------------------
+
+port="$(find_port)"
+
+if [[ -z "${port}" ]]; then
+    echo "ERROR: Unable to find an available TCP port."
+    exit 1
+fi
+
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# TensorBoard log directory
+# ----------------------------------------------------------------------
+
+<%- if context.log_dir.blank? -%>
+TB_LOGDIR="${OOD_WD}"
+<%- else -%>
+TB_LOGDIR=<%= Shellwords.escape(context.log_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${TB_LOGDIR}" ]]; then
+    echo "ERROR: TensorBoard log directory does not exist:"
+    echo "  ${TB_LOGDIR}"
+    exit 1
+fi
+
+if [[ ! -r "${TB_LOGDIR}" ]]; then
+    echo "ERROR: TensorBoard log directory is not readable:"
+    echo "  ${TB_LOGDIR}"
+    exit 1
+fi
+
+export TB_LOGDIR
+
+
+# ----------------------------------------------------------------------
+# OOD reverse proxy
+# ----------------------------------------------------------------------
+
+TB_PREFIX="/node/${host}/${port}"
+
+export TB_PREFIX
+
+
+# ----------------------------------------------------------------------
+# Session summary
+# ----------------------------------------------------------------------
+
+echo
+echo "============================================================"
+echo "${APP_NAME} session prepared"
+echo "============================================================"
+echo "Host:              ${host}"
+echo "Port:              ${port}"
+echo "Working directory: ${OOD_WD}"
+echo "Log directory:     ${TB_LOGDIR}"
+echo "EESSI module:      ${EESSI_MODULE}"
+echo "Executable:        ${APP_EXECUTABLE_PATH}"
+echo "Proxy prefix:      ${TB_PREFIX}"
+echo "============================================================"

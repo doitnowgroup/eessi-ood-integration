@@ -1,0 +1,122 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+echo
+echo "Preparing OpenGL / Mesa Demos - EESSI session..."
+
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# Selected Mesa demo
+# ----------------------------------------------------------------------
+
+MESA_DEMO=<%= Shellwords.escape(context.mesa_demo.to_s) %>
+
+case "${MESA_DEMO}" in
+    glxgears|glxheads|glxinfo|eglinfo)
+        ;;
+    *)
+        echo "ERROR: Unsupported OpenGL / Mesa tool:"
+        echo "  ${MESA_DEMO}"
+        exit 1
+        ;;
+esac
+
+export MESA_DEMO
+
+
+# ----------------------------------------------------------------------
+# Resolve selected executable
+# ----------------------------------------------------------------------
+
+MESA_DEMO_EXECUTABLE="$(command -v "${MESA_DEMO}" || true)"
+
+if [[ -z "${MESA_DEMO_EXECUTABLE}" ]]; then
+    echo "ERROR: Selected OpenGL / Mesa executable is unavailable:"
+    echo "  ${MESA_DEMO}"
+    exit 1
+fi
+
+export MESA_DEMO_EXECUTABLE
+
+
+# ----------------------------------------------------------------------
+# Rendering mode
+# ----------------------------------------------------------------------
+
+RENDERING_MODE=<%= Shellwords.escape(context.rendering_mode.to_s) %>
+
+case "${RENDERING_MODE}" in
+
+    software)
+        export LIBGL_ALWAYS_SOFTWARE=1
+        ;;
+
+    auto)
+        unset LIBGL_ALWAYS_SOFTWARE || true
+        ;;
+
+    *)
+        echo "ERROR: Invalid rendering mode:"
+        echo "  ${RENDERING_MODE}"
+        exit 1
+        ;;
+
+esac
+
+export RENDERING_MODE
+
+
+# ----------------------------------------------------------------------
+# X11 environment
+# ----------------------------------------------------------------------
+
+unset WAYLAND_DISPLAY || true
+
+export QT_X11_NO_MITSHM=1
+
+
+# ----------------------------------------------------------------------
+# Validate xterm for text-based tools
+# ----------------------------------------------------------------------
+
+if [[ "${MESA_DEMO}" == "glxinfo" || "${MESA_DEMO}" == "eglinfo" ]]; then
+
+    if [[ ! -x /usr/bin/xterm ]]; then
+        echo "ERROR: /usr/bin/xterm is required for ${MESA_DEMO}."
+        exit 1
+    fi
+
+fi
+
+
+# ----------------------------------------------------------------------
+# Session information
+# ----------------------------------------------------------------------
+
+echo
+echo "EESSI module:      ${EESSI_MODULE:-unknown}"
+echo "OpenGL root:       ${EBROOTOPENGL:-unknown}"
+echo "Selected tool:     ${MESA_DEMO}"
+echo "Executable:        ${MESA_DEMO_EXECUTABLE}"
+echo "Rendering mode:    ${RENDERING_MODE}"
+echo "Working directory: ${OOD_WD}"

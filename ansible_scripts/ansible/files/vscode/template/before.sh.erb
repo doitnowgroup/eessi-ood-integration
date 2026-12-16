@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+set -e
+
+export host="$(hostname -f)"
+export port="$(find_port "$host")"
+
+# Generate a unique password for every session.
+export password="$(create_passwd 16)"
+
+export code_server_version="<%= context.version %>"
+
+if [[ ! -x /usr/bin/code-server ]]; then
+    echo "ERROR: /usr/bin/code-server was not found."
+    exit 1
+fi
+
+echo "========================================"
+echo "Preparing code-server session"
+echo "========================================"
+echo "Host: ${host}"
+echo "Port: ${port}"
+echo "Version: ${code_server_version}"

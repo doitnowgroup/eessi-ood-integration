@@ -1,0 +1,95 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+
+# ----------------------------------------------------------------------
+# MLflow runtime configuration
+# ----------------------------------------------------------------------
+
+echo "Preparing ${APP_NAME} session..."
+
+if [[ -z "${APP_EXECUTABLE_PATH:-}" ]]; then
+    echo "ERROR: MLflow executable was not initialized."
+    exit 1
+fi
+
+
+# ----------------------------------------------------------------------
+# Verify MLflow
+# ----------------------------------------------------------------------
+
+APP_VERSION="$("${APP_EXECUTABLE_PATH}" --version)"
+
+echo "MLflow version:"
+echo "  ${APP_VERSION}"
+
+echo "MLflow executable:"
+echo "  ${APP_EXECUTABLE_PATH}"
+
+
+# ----------------------------------------------------------------------
+# Open OnDemand connection parameters
+# ----------------------------------------------------------------------
+
+port="$(find_port)"
+mlflow_port="$(find_port)"
+
+if [[ -z "${port}" || -z "${mlflow_port}" ]]; then
+    echo "ERROR: Unable to find available TCP ports."
+    exit 1
+fi
+
+if declare -F create_passwd >/dev/null 2>&1; then
+    password="$(create_passwd 16)"
+else
+    password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(12))')"
+fi
+
+export host
+export port
+export mlflow_port
+export password
+
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# OOD reverse proxy
+# ----------------------------------------------------------------------
+
+MLFLOW_PREFIX="/node/${host}/${port}"
+
+export MLFLOW_PREFIX
+
+
+# ----------------------------------------------------------------------
+# Session summary
+# ----------------------------------------------------------------------
+
+echo
+echo "============================================================"
+echo "${APP_NAME} session prepared"
+echo "============================================================"
+echo "Host:              ${host}"
+echo "Port:              ${port}"
+echo "Working directory: ${OOD_WD}"
+echo "EESSI module:      ${EESSI_MODULE}"
+echo "Executable:        ${APP_EXECUTABLE_PATH}"
+echo "Proxy prefix:      ${MLFLOW_PREFIX}"
+echo "============================================================"

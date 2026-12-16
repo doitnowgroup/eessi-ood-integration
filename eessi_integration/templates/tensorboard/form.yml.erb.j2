@@ -1,0 +1,39 @@
+{% include "common/eessi_modules_erb.j2" %}
+---
+cluster: "*"
+attributes:
+
+  eessi_module:
+    widget: "select"
+    label: "TensorBoard version"
+    help: "Select a TensorBoard version provided by EESSI."
+    options:
+    <% @resolved_modules.each do |label, mod| %>
+      - ["<%= label %>", "<%= mod %>"]
+    <% end %>
+    value: "<%= @resolved_modules.first&.last %>"
+    required: true
+
+  working_dir:
+    widget: "path_selector"
+    label: "Working Directory"
+    help: "Select the working directory for your TensorBoard session."
+    value: ""
+    show_files: false
+    show_hidden: false
+    popup_title: "Select Working Directory"
+
+  log_dir:
+    widget: "path_selector"
+    label: "TensorBoard Log Directory"
+    help: "Select the directory containing your TensorBoard event files. Leave empty to use the working directory."
+    value: ""
+    show_files: false
+    show_hidden: false
+    popup_title: "Select TensorBoard Log Directory"
+
+form:
+  - eessi_module
+  - bc_num_hours
+  - working_dir
+  - log_dir

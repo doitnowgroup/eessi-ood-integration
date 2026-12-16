@@ -1,0 +1,33 @@
+<%-
+image="/shared/ood_install/image/ood-desktop-mate-test.sif"
+cores = num_cores.to_i
+if cores == 0
+#  slurm_args = ["-N 1", "-c 1","--reservation=dev_ood"]
+  slurm_args = ["-N 1", "-c 1"]
+else
+#  slurm_args = ["-N 1", "-c #{cores}","--reservation=dev_ood"]
+  slurm_args = ["-N 1", "-c #{cores}"]
+end
+-%>
+---
+batch_connect:
+  template: vnc
+  websockify_cmd: "/usr/bin/websockify"
+  script_wrapper: |
+    cat << "EOF" > container.sh
+    export PATH="$PATH:/opt/TurboVNC/bin"
+    %s  
+    EOF
+
+    echo $TMPDIR
+    mkdir -p /tmp/xdg_runtime_$(id -u)
+    [ ! -f "$(pwd)/turbovncserver-security.conf" ] && touch "$(pwd)/turbovncserver-security.conf"
+    export APPTAINER_BINDPATH="$HOME,/var,/run,/tmp,/shared,/scratch,$(pwd)/turbovncserver-security.conf:/etc/turbovncserver-security.conf,/usr/share/lmod,/usr/share/modulefiles,/usr/bin/lua,/usr/share/lua,/usr/lib64/lua,/usr/lib64/libtcl8.6.so,/etc/profile.d,/etc/profile,/usr/bin/tclsh,/usr/share/tcl8.6/,/usr/lib64/libpmi2.so"
+    singularity run --bind /tmp/xdg_runtime_$(id -u)  <%= image %> /bin/bash container.sh
+
+script:
+  native:
+    <%- slurm_args.each do |arg| %>
+    - "<%= arg %>"
+    <%- end %>
+    - "--mem=<%= custom_memory_per_node.to_s %>G"

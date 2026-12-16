@@ -1,0 +1,84 @@
+CLUSTER_NAME: "my_cluster"
+
+ood_portal:
+    PORT: 443
+    SERVERNAME: "ood.example.org"
+    HOST: "ood.example.org"
+
+ood_job:
+    adapter: "systemd"
+    submit_host: "ood.example.org"
+      #    bin: "/cm/shared/apps/slurm/current/bin/"
+      #    conf: "/cm/shared/apps/slurm/var/etc/slurm/slurm.conf"
+
+eessi:
+  mode: "auto"
+  version: "2025.06"
+  root: "/cvmfs/software.eessi.io"
+
+is_bright_cluster: "false"
+#is_using_slurm: "false"
+
+# pkg_mgr == "apt" or "dnf"
+pkg_mgr: "dnf"
+
+apache_service_name: >-
+  {{ 'apache2' if pkg_mgr == 'apt' else 'httpd' }}
+
+ood_version: "4.2"
+ood_repo_package_version: "4.2.0"
+
+#ubuntu_codename: "noble" 
+#ood_repo_deb: "ondemand-release-web_{{ ood_repo_package_version }}-{{ ubuntu_codename }}_all.deb"
+ood_repo_rpm: "https://yum.osc.edu/ondemand/{{ ood_version }}/ondemand-release-web-{{ ood_repo_package_version }}-1.el9.noarch.rpm"
+
+# ----------------------------------------------------------------------
+# Open OnDemand VNC runtime
+# ----------------------------------------------------------------------
+
+ood_vnc:
+  enabled: true
+
+  turbovnc:
+    package: "turbovnc-3.3-20260206.x86_64"
+    rpm_url: "https://github.com/TurboVNC/turbovnc/releases/download/3.3/turbovnc-3.3.x86_64.rpm"
+    rpm_path: "/var/tmp/turbovnc-3.3.x86_64.rpm"
+    gpg_key: "https://raw.githubusercontent.com/TurboVNC/repo/main/VGL-GPG-KEY"
+    install_dir: "/opt/TurboVNC"
+
+  websockify:
+    version: "0.13.0"
+    env_path: "/opt/ood-apps/websockify"
+    executable: "/opt/ood-apps/websockify/bin/websockify"
+
+  openbox:
+    package: "openbox-3.6.1-18.el9.x86_64"
+    executable: "/usr/bin/openbox"
+
+  nmap_ncat:
+    package: "nmap-ncat-7.92-5.el9.x86_64"
+
+  xauth:
+    package: "xorg-x11-xauth-1.1-10.el9.x86_64"
+
+# ----------------------------------------------------------------------
+# IPython QtConsole runtime
+# ----------------------------------------------------------------------
+
+ipython_qtconsole_env:
+  enabled: true
+
+  path: "/opt/ood-apps/ipython-qtconsole"
+
+  eessi:
+    version: "2023.06"
+    init_script: "/cvmfs/software.eessi.io/versions/2023.06/init/lmod/bash"
+
+    modules:
+      - "IPython/8.14.0-GCCcore-12.3.0"
+      - "PyQt5/5.15.10-GCCcore-12.3.0"
+      - "JupyterLab/4.0.5-GCCcore-12.3.0"
+
+  packages:
+    qtconsole: "5.7.2"
+    qtpy: "2.4.3"

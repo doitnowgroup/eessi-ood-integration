@@ -1,0 +1,5 @@
+- name: Allow systemd in PAM common-session
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/common-session
+    line: "session optional pam_systemd.so"
+  when: pkg_mgr == "apt"

@@ -1,0 +1,30 @@
+#
+#- name: Check if Cluster is using Slurm
+#  ansible.builtin.command: "sinfo"
+#  register: is_using_slurm
+#  ignore_errors: true
+#
+#
+#- name: Check if Cluster is using openPBS
+#  ansible.builtin.command: "qstat"
+#  register: is_using_pbs
+#  ignore_errors: true
+#  when: not is_using_slurm
+
+- name: Check if cluster is using Slurm
+  ansible.builtin.command: sinfo
+  register: slurm_check
+  changed_when: false
+  failed_when: false
+
+- name: Check if cluster is using OpenPBS
+  ansible.builtin.command: qstat
+  register: pbs_check
+  changed_when: false
+  failed_when: false
+  when: slurm_check.rc != 0
+
+- name: Set scheduler detection facts
+  ansible.builtin.set_fact:
+    is_using_slurm: "{{ slurm_check.rc == 0 }}"
+    is_using_pbs: "{{ pbs_check.rc | default(1) == 0 }}"

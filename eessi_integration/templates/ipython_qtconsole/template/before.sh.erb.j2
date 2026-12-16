@@ -1,0 +1,168 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+echo
+echo "Preparing IPython QtConsole - EESSI session..."
+
+
+# ----------------------------------------------------------------------
+# Additional EESSI dependencies required by QtConsole
+# ----------------------------------------------------------------------
+
+echo
+echo "Loading IPython QtConsole dependencies..."
+
+module load PyQt5/5.15.10-GCCcore-12.3.0 || {
+    echo "ERROR: Failed to load PyQt5/5.15.10-GCCcore-12.3.0" >&2
+    exit 1
+}
+
+module load JupyterLab/4.0.5-GCCcore-12.3.0 || {
+    echo "ERROR: Failed to load JupyterLab/4.0.5-GCCcore-12.3.0" >&2
+    exit 1
+}
+
+echo
+echo "Loaded modules:"
+module list 2>&1
+
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# Validate EESSI IPython
+# ----------------------------------------------------------------------
+
+if [[ ! -x "${APP_EXECUTABLE_PATH}" ]]; then
+    echo "ERROR: EESSI IPython executable is not available:"
+    echo "  ${APP_EXECUTABLE_PATH}"
+    exit 1
+fi
+
+
+# ----------------------------------------------------------------------
+# QtConsole frontend environment (site override or per-user auto-venv)
+# ----------------------------------------------------------------------
+
+if [[ -n "${QTCONSOLE_VENV:-}" ]]; then
+    QTCONSOLE_ENV="${QTCONSOLE_VENV}"
+elif [[ -x "/opt/ood-apps/ipython-qtconsole/bin/jupyter-qtconsole" ]]; then
+    QTCONSOLE_ENV="/opt/ood-apps/ipython-qtconsole"
+else
+    QTCONSOLE_ENV="${HOME}/.local/share/eessi-ood/ipython-qtconsole-${EESSI_VERSION:-2023.06}"
+fi
+
+QTCONSOLE_EXECUTABLE="${QTCONSOLE_ENV}/bin/jupyter-qtconsole"
+
+if [[ ! -x "${QTCONSOLE_EXECUTABLE}" ]]; then
+    echo "Bootstrapping QtConsole frontend in ${QTCONSOLE_ENV}..."
+    mkdir -p "$(dirname "${QTCONSOLE_ENV}")"
+    python3 -m venv --system-site-packages "${QTCONSOLE_ENV}" || {
+        echo "ERROR: Failed to create QtConsole virtual environment at ${QTCONSOLE_ENV}" >&2
+        exit 1
+    }
+    "${QTCONSOLE_ENV}/bin/pip" install --quiet "qtconsole<5.7" ipython_pygments_lexers || {
+        echo "ERROR: Failed to install qtconsole into ${QTCONSOLE_ENV}" >&2
+        exit 1
+    }
+fi
+
+export QTCONSOLE_ENV
+export QTCONSOLE_EXECUTABLE
+
+
+# ----------------------------------------------------------------------
+# Validate complete runtime
+# ----------------------------------------------------------------------
+
+echo
+echo "Validating Python runtime..."
+
+"${QTCONSOLE_ENV}/bin/python" - <<'PY'
+import sys
+import IPython
+import ipykernel
+import jupyter_client
+import qtconsole
+import qtpy
+from PyQt5 import QtCore
+
+print("Python:", sys.executable)
+print("IPython:", IPython.__version__)
+print("IPython path:", IPython.__file__)
+print("ipykernel:", ipykernel.__version__)
+print("jupyter_client:", jupyter_client.__version__)
+print("qtconsole:", qtconsole.__version__)
+print("qtconsole path:", qtconsole.__file__)
+print("qtpy:", qtpy.__version__)
+print("Qt:", QtCore.QT_VERSION_STR)
+print("PyQt:", QtCore.PYQT_VERSION_STR)
+PY
+
+
+# ----------------------------------------------------------------------
+# Versions
+# ----------------------------------------------------------------------
+
+IPYTHON_VERSION="$(
+    "${APP_EXECUTABLE_PATH}" --version 2>/dev/null || true
+)"
+
+QTCONSOLE_VERSION="$(
+    "${QTCONSOLE_ENV}/bin/python" - <<'PY' 2>/dev/null
+import qtconsole
+print(qtconsole.__version__)
+PY
+)"
+
+if [[ -z "${IPYTHON_VERSION}" ]]; then
+    echo "ERROR: Unable to determine IPython version."
+    exit 1
+fi
+
+if [[ -z "${QTCONSOLE_VERSION}" ]]; then
+    echo "ERROR: Unable to determine QtConsole version."
+    exit 1
+fi
+
+export IPYTHON_VERSION
+export QTCONSOLE_VERSION
+
+
+# ----------------------------------------------------------------------
+# Qt/X11 configuration
+# ----------------------------------------------------------------------
+
+export QT_QPA_PLATFORM="xcb"
+export QT_X11_NO_MITSHM="1"
+
+
+# ----------------------------------------------------------------------
+# Session information
+# ----------------------------------------------------------------------
+
+echo
+echo "Working directory: ${OOD_WD}"
+echo "IPython:           ${APP_EXECUTABLE_PATH}"
+echo "IPython version:   ${IPYTHON_VERSION}"
+echo "QtConsole:         ${QTCONSOLE_EXECUTABLE}"
+echo "QtConsole version: ${QTCONSOLE_VERSION}"
+echo "Qt platform:       ${QT_QPA_PLATFORM}"

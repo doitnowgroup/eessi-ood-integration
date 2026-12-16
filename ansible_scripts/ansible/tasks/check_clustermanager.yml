@@ -1,0 +1,33 @@
+- name: Set is_cmsh
+  set_fact:
+    is_cmsh: "{{ is_bright_cluster | bool }}"
+
+#this will conflict with BrightView
+- name: Check OOD port not using 80
+  fail:
+    msg: "OOD is set to use port 80 when BrightCM is installed, please change port in variable files"
+  when: is_cmsh and ood_portal.PORT==80
+
+# Set variables when cluster is using Bright
+- name: Set Module load for Jupyter on Bright
+  set_fact:
+    jupyter:
+      modules:
+        - python3
+        - slurm
+        - jupyter
+  when: is_cmsh
+
+
+
+# Set variables when cluster is not using Bright
+# this may require update
+- name: Set Module load for Jupyter on non-Bright
+  set_fact:
+    jupyter:
+      modules:
+        - python3
+  when: not is_cmsh
+
+
+# rules for non-slurm scheduler needs to be added

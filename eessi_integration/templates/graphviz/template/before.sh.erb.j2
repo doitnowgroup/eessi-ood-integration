@@ -1,0 +1,114 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+echo
+echo "Preparing Graphviz - EESSI session..."
+
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# Optional Graphviz input file
+# ----------------------------------------------------------------------
+
+<%- if context.graph_file.blank? -%>
+GRAPHVIZ_FILE=""
+<%- else -%>
+GRAPHVIZ_FILE=<%= Shellwords.escape(context.graph_file.to_s) %>
+<%- end -%>
+
+if [[ -n "${GRAPHVIZ_FILE}" && ! -f "${GRAPHVIZ_FILE}" ]]; then
+    echo "ERROR: Selected Graphviz file does not exist:"
+    echo "  ${GRAPHVIZ_FILE}"
+    exit 1
+fi
+
+export GRAPHVIZ_FILE
+
+
+# ----------------------------------------------------------------------
+# Validate Graphviz GUI executable
+# ----------------------------------------------------------------------
+
+if [[ ! -x "${APP_EXECUTABLE_PATH}" ]]; then
+    echo "ERROR: Graphviz gvedit executable is not available:"
+    echo "  ${APP_EXECUTABLE_PATH}"
+    exit 1
+fi
+
+GRAPHVIZ_BIN_DIR="$(dirname "${APP_EXECUTABLE_PATH}")"
+
+DOT_EXECUTABLE="${GRAPHVIZ_BIN_DIR}/dot"
+
+if [[ ! -x "${DOT_EXECUTABLE}" ]]; then
+    echo "ERROR: Graphviz dot executable is not available:"
+    echo "  ${DOT_EXECUTABLE}"
+    exit 1
+fi
+
+export GRAPHVIZ_BIN_DIR
+export DOT_EXECUTABLE
+
+
+# ----------------------------------------------------------------------
+# Determine Graphviz version
+# ----------------------------------------------------------------------
+
+GRAPHVIZ_VERSION="$(
+    "${DOT_EXECUTABLE}" -V 2>&1 \
+      | sed -n 's/^dot - graphviz version //p'
+)"
+
+if [[ -z "${GRAPHVIZ_VERSION}" ]]; then
+    GRAPHVIZ_VERSION="unknown"
+fi
+
+export GRAPHVIZ_VERSION
+
+
+# ----------------------------------------------------------------------
+# Qt / X11 configuration
+# ----------------------------------------------------------------------
+
+export QT_QPA_PLATFORM="xcb"
+export QT_X11_NO_MITSHM="1"
+
+unset WAYLAND_DISPLAY || true
+
+
+# ----------------------------------------------------------------------
+# Session information
+# ----------------------------------------------------------------------
+
+echo
+echo "Graphviz module:    ${EESSI_MODULE:-unknown}"
+echo "Graphviz version:   ${GRAPHVIZ_VERSION}"
+echo "Graphviz editor:    ${APP_EXECUTABLE_PATH}"
+echo "Graphviz dot:       ${DOT_EXECUTABLE}"
+echo "Working directory:  ${OOD_WD}"
+
+if [[ -n "${GRAPHVIZ_FILE}" ]]; then
+    echo "Graph file:         ${GRAPHVIZ_FILE}"
+else
+    echo "Graph file:         none"
+fi
+
+echo "Qt platform:        ${QT_QPA_PLATFORM}"

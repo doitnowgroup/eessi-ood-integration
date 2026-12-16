@@ -1,0 +1,26 @@
+<%-
+  image="/ondemand/images/xfce-rocky9_6.sif"
+cores = num_cores.to_i
+if cores == 0
+  slurm_args = ["-N 1", "-c 1"]
+else
+  slurm_args = ["-N 1", "-c #{cores}"]
+end
+-%>
+
+---
+batch_connect:
+  template: vnc
+  websockify_cmd: "/usr/bin/websockify"
+  script_wrapper: |
+    cat << "EOF" > container.sh
+    export PATH="$PATH:/opt/TurboVNC/bin"
+    %s
+    EOF
+
+    echo $TMPDIR
+    mkdir -p /tmp/xdg_runtime_$(id -u)
+    [ ! -f "$(pwd)/turbovncserver-security.conf" ] && touch "$(pwd)/turbovncserver-security.conf"
+    export APPTAINER_BINDPATH="$HOME,/var,/run,/tmp,$(pwd)/turbovncserver-security.conf:/etc/turbovncserver-security.conf,/usr,/etc/profile.d,/etc/profile"
+    singularity run --bind /tmp/xdg_runtime_$(id -u)  <%= image %> /bin/bash container.sh
+

@@ -1,0 +1,174 @@
+# Virtual Desktop
+#- name: Copy files for desktop
+#  ansible.builtin.template:
+#    src: "{{ item.src }}"
+#    dest: "{{ item.dest }}"
+#  loop:
+#    - src: ansible/files/desktop/form.yml
+#      dest: /var/www/ood/apps/sys/bc_desktop/
+#    - src: ansible/files/desktop/submit.yml.erb
+#      dest: /var/www/ood/apps/sys/bc_desktop/
+#    - src: ansible/files/desktop/mate.sh
+#      dest: /var/www/ood/apps/sys/bc_desktop/template/desktops/mate.sh
+#    - src: ansible/files/desktop/script.sh.erb
+#      dest: /var/www/ood/apps/sys/bc_desktop/template/script.sh.erb
+
+- name: Remove existing bc_desktop
+  ansible.builtin.file:
+    path: /var/www/ood/apps/sys/bc_desktop
+    state: absent
+
+- name: Recreate bc_desktop
+  ansible.builtin.file:
+    path: /var/www/ood/apps/sys/bc_desktop
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy desktop_image_systemd into bc_desktop
+  ansible.builtin.copy:
+    src: ansible/files/desktop_image_systemd/
+    dest: /var/www/ood/apps/sys/bc_desktop/
+    owner: root
+    group: root
+    mode: preserve
+
+
+# Jupyter
+
+      #- name: Check if repo is cloned for Jupyter
+      #  stat:
+      #    path: /var/www/ood/apps/sys/jupyter
+      #  register: repo_cloned_jupyter
+      #
+      #- name: Clone Batch Connect exmaple for Jupyter from Github repository
+      #  git:
+      #    repo: https://github.com/OSC/bc_example_jupyter.git
+      #    dest: /var/www/ood/apps/sys/jupyter
+      #  when: not repo_cloned_jupyter.stat.exists
+      #
+      #
+      #- name: Copy files for jupyter
+      #  ansible.builtin.template:
+      #    src: "{{ item.src }}"
+      #    dest: "{{ item.dest }}"
+      #  loop:
+      #    - src: ansible/files/jupyter_files/form.yml
+      #      dest: /var/www/ood/apps/sys/jupyter/
+      #    - src: ansible/files/jupyter_files/submit.yml.erb
+      #      dest: /var/www/ood/apps/sys/jupyter/
+      #    - src: ansible/files/jupyter_files/script.sh.erb
+      #      dest: /var/www/ood/apps/sys/jupyter/template
+      #    - src: ansible/files/jupyter_files/before.sh.erb
+      #      dest: /var/www/ood/apps/sys/jupyter/template
+
+- name: Remove existing jupyter
+  ansible.builtin.file:
+    path: /var/www/ood/apps/sys/jupyter
+    state: absent
+
+- name: Recreate jupyter
+  ansible.builtin.file:
+    path: /var/www/ood/apps/sys/jupyter
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy jupyter_image_systemd into jupyter
+  ansible.builtin.copy:
+    src: ansible/files/jupyter_image_systemd/
+    dest: /var/www/ood/apps/sys/jupyter/
+    owner: root
+    group: root
+    mode: preserve
+
+# Rstudio
+
+      #- name: Check if repo is cloned for Rstudio
+      #  stat:
+      #    path: /var/www/ood/apps/sys/Rstudio
+      #  register: repo_cloned_rstudio
+      #
+      #
+      #- name: Clone Batch Connect example for Rstudio from Github repository
+      #  git:
+      #    repo: https://github.com/OSC/bc_example_rstudio.git
+      #    dest: /var/www/ood/apps/sys/Rstudio
+      #  when: not repo_cloned_rstudio.stat.exists
+      #
+      #
+      #- name: Copy files for rstudio
+      #  ansible.builtin.template:
+      #    src: "{{ item.src }}"
+      #    dest: "{{ item.dest }}"
+      #  loop:
+      #    - src: ansible/files/rstudio_files/form.yml
+      #      dest: /var/www/ood/apps/sys/Rstudio/
+      #    - src: ansible/files/rstudio_files/submit.yml.erb
+      #      dest: /var/www/ood/apps/sys/Rstudio/
+      #    - src: ansible/files/rstudio_files/view.html.erb
+      #      dest: /var/www/ood/apps/sys/Rstudio
+      #    - src: ansible/files/rstudio_files/before.sh.erb
+      #      dest: /var/www/ood/apps/sys/Rstudio/template
+      #    - src: ansible/files/rstudio_files/script.sh.erb
+      #      dest: /var/www/ood/apps/sys/Rstudio/template
+      #    - src: ansible/files/rstudio_files/auth
+      #      dest: /var/www/ood/apps/sys/Rstudio/template/bin/auth
+
+- name: Remove existing rstudio
+  ansible.builtin.file:
+    path: /var/www/ood/apps/sys/rstudio
+    state: absent
+
+- name: Recreate rstudio
+  ansible.builtin.file:
+    path: /var/www/ood/apps/sys/rstudio
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy rstudio_image_systemd into rstudio
+  ansible.builtin.copy:
+    src: ansible/files/rstudio_image_systemd/
+    dest: /var/www/ood/apps/sys/rstudio/
+    owner: root
+    group: root
+    mode: preserve
+
+
+
+- name: Set cluster name in image-based app forms
+  ansible.builtin.replace:
+    path: "/var/www/ood/apps/sys/{{ item }}/form.yml"
+    regexp: '^cluster:.*$'
+    replace: 'cluster: "{{ CLUSTER_NAME }}"'
+  loop:
+    - bc_desktop
+    - jupyter
+    - rstudio
+
+# vscode
+
+- name: Remove existing vscode
+  ansible.builtin.file:
+    path: /var/www/ood/apps/sys/vscode
+    state: absent
+
+- name: Recreate vscode
+  ansible.builtin.file:
+    path: /var/www/ood/apps/sys/vscode
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy vscode into vscode
+  ansible.builtin.copy:
+    src: ansible/files/vscode/
+    dest: /var/www/ood/apps/sys/vscode/
+    owner: root
+    group: root
+    mode: preserve

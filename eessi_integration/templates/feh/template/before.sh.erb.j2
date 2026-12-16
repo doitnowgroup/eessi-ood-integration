@@ -1,0 +1,38 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+# ------------------------------------------------------------
+# Verify feh
+# ------------------------------------------------------------
+
+echo "Preparing ${APP_NAME} session..."
+
+if [[ -z "${APP_EXECUTABLE_PATH:-}" ]]; then
+    echo "ERROR: feh executable was not initialized."
+    exit 1
+fi
+
+echo "EESSI module: ${EESSI_MODULE}"
+echo "feh executable: ${APP_EXECUTABLE_PATH}"
+
+# ------------------------------------------------------------
+# Working directory
+# ------------------------------------------------------------
+
+<% require 'shellwords' %>
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Image directory does not exist: ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+echo "Working directory: ${OOD_WD}"

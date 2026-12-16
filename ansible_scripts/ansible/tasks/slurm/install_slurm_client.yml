@@ -1,0 +1,29 @@
+---
+#- name: Install required packages for building Slurm client
+#  ansible.builtin.apt:
+#    name:
+#      - build-essential
+#      - libmunge-dev
+#    state: present
+#    update_cache: yes
+
+- name: Download Slurm tarball
+  ansible.builtin.get_url:
+    url: https://download.schedmd.com/slurm/slurm-{{ slurm_release }}.tar.bz2
+    dest: /tmp/slurm-{{ slurm_release }}.tar.bz2
+    mode: "0644"
+    timeout: 60 
+
+- name: Symbolic Link to Slurm Configuration Directory
+  ansible.builtin.file:
+    src: "{{ slurm_paths.etc }}"
+    dest: /etc/slurm
+    state: link
+    force: yes
+
+- name: Install Slurm client packages
+  ansible.builtin.apt:
+    name:
+      - slurm-client
+    state: present
+    update_cache: yes

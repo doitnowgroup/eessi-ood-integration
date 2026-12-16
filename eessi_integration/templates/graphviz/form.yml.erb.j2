@@ -1,0 +1,39 @@
+{% include "common/eessi_modules_erb.j2" %}
+---
+cluster: "*"
+attributes:
+
+  eessi_module:
+    widget: "select"
+    label: "Graphviz version"
+    help: "Select a Graphviz version provided by EESSI {{ app.eessi_version }}."
+    options:
+    <% @resolved_modules.each do |label, mod| %>
+      - ["<%= label %>", "<%= mod %>"]
+    <% end %>
+    value: "<%= @resolved_modules.first&.last %>"
+    required: true
+
+  graph_file:
+    widget: "path_selector"
+    label: "Graph file (optional)"
+    help: "Optionally select a Graphviz .dot or .gv file to open."
+    value: ""
+    show_files: true
+    show_hidden: false
+    popup_title: "Select Graphviz File"
+
+  working_dir:
+    widget: "path_selector"
+    label: "Working Directory"
+    help: "Select the initial working directory for Graphviz."
+    value: ""
+    show_files: false
+    show_hidden: false
+    popup_title: "Select Working Directory"
+
+form:
+  - eessi_module
+  - bc_num_hours
+  - graph_file
+  - working_dir

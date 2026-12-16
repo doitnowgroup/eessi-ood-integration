@@ -1,0 +1,81 @@
+{% include "common/eessi_runtime.sh.j2" %}
+
+<% require 'shellwords' %>
+
+echo
+echo "Preparing ImageMagick Display - EESSI session..."
+
+
+# ----------------------------------------------------------------------
+# Working directory
+# ----------------------------------------------------------------------
+
+<%- if context.working_dir.blank? -%>
+OOD_WD="$HOME"
+<%- else -%>
+OOD_WD=<%= Shellwords.escape(context.working_dir.to_s) %>
+<%- end -%>
+
+if [[ ! -d "${OOD_WD}" ]]; then
+    echo "ERROR: Working directory does not exist:"
+    echo "  ${OOD_WD}"
+    exit 1
+fi
+
+export OOD_WD
+
+
+# ----------------------------------------------------------------------
+# Optional image
+# ----------------------------------------------------------------------
+
+<%- if context.image_file.blank? -%>
+OOD_IMAGE=""
+<%- else -%>
+OOD_IMAGE=<%= Shellwords.escape(context.image_file.to_s) %>
+<%- end -%>
+
+if [[ -n "${OOD_IMAGE}" && ! -f "${OOD_IMAGE}" ]]; then
+    echo "ERROR: Selected image does not exist:"
+    echo "  ${OOD_IMAGE}"
+    exit 1
+fi
+
+export OOD_IMAGE
+
+
+# ----------------------------------------------------------------------
+# Validate ImageMagick Display
+# ----------------------------------------------------------------------
+
+if [[ ! -x "${APP_EXECUTABLE_PATH}" ]]; then
+    echo "ERROR: ImageMagick Display executable is not available:"
+    echo "  ${APP_EXECUTABLE_PATH}"
+    exit 1
+fi
+
+IMAGEMAGICK_VERSION="$("${APP_EXECUTABLE_PATH}" \
+    -version 2>/dev/null | head -n 1 || true)"
+
+if [[ -z "${IMAGEMAGICK_VERSION}" ]]; then
+    echo "ERROR: Unable to determine ImageMagick version."
+    exit 1
+fi
+
+export IMAGEMAGICK_VERSION
+
+
+# ----------------------------------------------------------------------
+# Session information
+# ----------------------------------------------------------------------
+
+echo
+echo "Working directory:    ${OOD_WD}"
+echo "Display executable:   ${APP_EXECUTABLE_PATH}"
+echo "ImageMagick version:  ${IMAGEMAGICK_VERSION}"
+
+if [[ -n "${OOD_IMAGE}" ]]; then
+    echo "Image:                ${OOD_IMAGE}"
+else
+    echo "Image:                ImageMagick built-in logo"
+fi

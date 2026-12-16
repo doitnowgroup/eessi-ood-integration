@@ -1,0 +1,29 @@
+---
+- name: Check whether code-server is installed
+  ansible.builtin.command:
+    cmd: /usr/bin/code-server --version
+  register: code_server_check
+  changed_when: false
+  failed_when: false
+
+- name: Download code-server installer
+  ansible.builtin.get_url:
+    url: https://code-server.dev/install.sh
+    dest: /tmp/install-code-server.sh
+    mode: "0755"
+  when: code_server_check.rc != 0
+
+- name: Install code-server
+  ansible.builtin.command:
+    cmd: sh /tmp/install-code-server.sh
+  when: code_server_check.rc != 0
+
+- name: Verify code-server executable
+  ansible.builtin.command:
+    cmd: /usr/bin/code-server --version
+  register: code_server_version
+  changed_when: false
+
+- name: Display installed code-server version
+  ansible.builtin.debug:
+    msg: "code-server installed successfully: {{ code_server_version.stdout }}"

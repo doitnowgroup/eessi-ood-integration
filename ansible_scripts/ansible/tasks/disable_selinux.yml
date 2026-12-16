@@ -1,0 +1,9 @@
+---
+- name: Change Selinux Config
+  ansible.builtin.template:
+    src: ansible/files/selinux/config
+    dest: /etc/selinux/config
+
+- name: Disable Selinux
+  selinux:
+    state: disabled

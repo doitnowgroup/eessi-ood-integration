@@ -1,0 +1,17 @@
+---
+- name: Enable Apache SSL module on Debian/Ubuntu
+  ansible.builtin.command:
+    cmd: a2enmod ssl
+  when: pkg_mgr == "apt"
+
+- name: Install Apache SSL module on Rocky/RHEL
+  ansible.builtin.dnf:
+    name: mod_ssl
+    state: present
+  when: pkg_mgr == "dnf"
+
+- name: Enable and restart Apache
+  ansible.builtin.systemd:
+    name: "{{ apache_service_name }}"
+    state: restarted
+    enabled: true

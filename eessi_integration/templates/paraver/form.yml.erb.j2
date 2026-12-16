@@ -1,0 +1,29 @@
+{% include "common/eessi_modules_erb.j2" %}
+---
+cluster: "*"
+attributes:
+
+  eessi_module:
+    widget: "select"
+    label: "Paraver version"
+    help: "Select a Paraver version provided by EESSI {{ app.eessi_version }}."
+    options:
+    <% @resolved_modules.each do |label, mod| %>
+      - ["<%= label %>", "<%= mod %>"]
+    <% end %>
+    value: "<%= @resolved_modules.first&.last %>"
+    required: true
+
+  working_dir:
+    widget: "path_selector"
+    label: "Trace Directory"
+    help: "Select the directory containing your Paraver trace files."
+    value: ""
+    show_files: false
+    show_hidden: false
+    popup_title: "Select Trace Directory"
+
+form:
+  - eessi_module
+  - bc_num_hours
+  - working_dir
