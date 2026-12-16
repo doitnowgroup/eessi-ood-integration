@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>EESSI App Integrator</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 1100px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    input, select, button {
+      padding: 10px;
+      margin: 5px 0;
+    }
+    .software-item {
+      border: 1px solid #ddd;
+      padding: 14px;
+      margin: 8px 0;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>EESSI App Integrator</h1>
+
+  <p>
+    Discover software and prepare
+    Open OnDemand integrations.
+  </p>
+
+  <label for="release">EESSI release</label>
+  <select id="release"></select>
+
+  <div>
+    <input
+      id="search"
+      placeholder="Search EESSI software"
+    >
+    <button id="search-button">
+      Search
+    </button>
+  </div>
+
+  <div id="results"></div>
+
+  <script>
+    const releaseSelect =
+      document.getElementById("release");
+
+    const results =
+      document.getElementById("results");
+
+    async function loadReleases() {
+      const response = await fetch(
+        "api/releases"
+      );
+
+      const data = await response.json();
+
+      for (const release of data.releases) {
+        const option =
+          document.createElement("option");
+
+        option.value = release;
+        option.textContent = release;
+
+        releaseSelect.appendChild(option);
+      }
+
+      if (data.releases.length) {
+        await searchSoftware();
+      }
+    }
+
+    async function searchSoftware() {
+      const query = document.getElementById(
+        "search"
+      ).value;
+
+      const params = new URLSearchParams({
+        release: releaseSelect.value,
+        q: query
+      });
+
+      const response = await fetch(
+        `api/software?${params}`
+      );
+
+      if (!response.ok) {
+        results.textContent =
+          "Could not load the catalogue.";
+        return;
+      }
+
+      const data = await response.json();
+
+      results.replaceChildren();
+
+      for (const item of data.software) {
+        const card =
+          document.createElement("div");
+
+        card.className = "software-item";
+
+        const title =
+          document.createElement("h3");
+
+        title.textContent = item.name;
+
+        const count =
+          document.createElement("p");
+
+        count.textContent =
+          `${item.versions.length} versions`;
+
+        card.append(title, count);
+        results.appendChild(card);
+      }
+    }
+
+    document.getElementById(
+      "search-button"
+    ).addEventListener(
+      "click", searchSoftware
+    );
+
+    releaseSelect.addEventListener(
+      "change", searchSoftware
+    );
+
+    loadReleases();
+  </script>
+</body>
+</html>
+

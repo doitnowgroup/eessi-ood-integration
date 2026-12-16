@@ -54,3 +54,8 @@ ansible_scripts/python3-websockify*
 # or automatically by the Ansible playbook)
 eessi_integration/cache/*
 !eessi_integration/cache/.gitkeep
+
+# Python virtual environments (create locally from requirements.txt)
+.venv/
+venv/
+__pycache__/

@@ -1,0 +1,26 @@
+---
+id: vnc
+name: Graphical Application (VNC)
+
+description: >
+  Launch an EESSI graphical application
+  through an OOD VNC session.
+
+ood:
+  template: vnc
+
+requirements:
+  - eessi
+  - x11
+  - vnc_server
+
+defaults:
+  cpus: 2
+  memory_gb: 8
+  runtime_hours: 2
+
+validation:
+  check_module: true
+  check_executable: true
+  check_display: true
+  check_dependencies: true
